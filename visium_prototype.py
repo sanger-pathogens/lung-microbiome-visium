@@ -1,8 +1,7 @@
 import subprocess
 
-
 def run_kmer_counter(kmer_length, fasta):
-    cmd = '/lustre/scratch125/pam/teams/team216/sd28/visium_work/kmer-counter/kmer-counter --fasta --k=%d %s' % (kmer_length, fasta)
+    cmd = './kmer-counter/kmer-counter --fasta --k=%d %s' % (kmer_length, fasta)
     output = subprocess.check_output(cmd, shell=True)
     return output
 
