@@ -5,3 +5,5 @@ MAB_genes.fa
 pao_genelist.csv
 pao1_genesprobedesign.fasta
 Pseudomonas_aeruginosa_PAO1_v2.fa
+kmer-counter/
+.vscode
