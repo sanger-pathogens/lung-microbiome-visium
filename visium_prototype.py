@@ -2,10 +2,12 @@
 
 from pathlib import Path
 import subprocess
+from Bio import SeqIO
 from Bio.SeqUtils import gc_fraction
 import dna_jellyfish as jellyfish
 from collections import Counter
 import pickle
+import re
 
 #use kmer counter to return a table of kmers of specified length from supplied fasta
 def run_kmer_counter(kmer_length, fasta):
@@ -71,7 +73,21 @@ def gc_cutoffs(kmers, position, gc_min, gc_max, returned_kmers):
             returned_kmers.append(kmer)
     return returned_kmers
 
+#compare coordinates covered my primer and identify if any land on common SNP spots
+def snp_checker(primer_range, snp_list):
+    snp_count = 0
+    for snp in snp_list:
+        if snp in primer_range:
+            snp_count +=1
+    return snp_count
+
 target_gene_file = "MAB_genes.fa"
+
+whole_organism_file = "M_ab.fa"
+
+whole_off_target_organism_file = "Pseudomonas_aeruginosa_PAO1_v2.fa"
+
+snp_info = "MAB_5perc"
 
 kmer_size, position, base  = 50, 24, "T"
 
@@ -79,8 +95,11 @@ gc_min, gc_max = 44, 72
 
 pickle_db_name = f"{Path(target_gene_file).stem}.pickle"
 
-#Jellyfish
-#kmers = jellyfish_gen(kmer_size, target_gene_file)
+snp_file = "./MAB_5perc"
+
+whole_fasta = SeqIO.read(whole_organism_file, "fasta")
+
+off_target_fasta = SeqIO.read(whole_off_target_organism_file, "fasta")
 
 #If pickle file path exists use it if not make a new one! Name is based off of input file name without extension + .pickle
 if not Path(pickle_db_name).is_file():
@@ -96,10 +115,31 @@ else:
 #run each of the filters in turn re-setting the list inbetween
 from_pickle = []
 unique_kmer = retrieve_pickle(pickle_db_name, 1, from_pickle)
-print("selecting kmers that have base {base} in position {position} with gc between {gc_min} and {gc_max}")
+print(f"selecting kmers that have base {base} in position {position} with gc between {gc_min} and {gc_max}")
 returned_kmers = []
 target_base_kmers = base_position_cutoff(unique_kmer, position, base, returned_kmers)
 returned_kmers = []
 gc_calculated = gc_cutoffs(target_base_kmers, position, gc_min, gc_max, returned_kmers)
-#return all kmers that survived all filters
-print(*gc_calculated, sep='\n')
+
+
+snp_list = []
+print("checking master file for chosen primers")
+with open(snp_file, "r") as snp_locations:
+    for snp in snp_locations:
+        snp_list.append(snp)
+snp_locations.close()
+
+
+#take all kmers that survived all filters and ensure they exist in the target but not off target
+#post error if they are in the off target or if they have too likely to have snps affecting function
+for kmer in gc_calculated:
+    position_in_target = whole_fasta.seq.lower().find(kmer.lower())
+    position_in_off_target = off_target_fasta.seq.lower().find(kmer.lower())
+    primer_range = range(position_in_target, position_in_target+50)
+    snp_check_output = snp_checker(primer_range, snp_list)
+    if position_in_target != -1 and position_in_off_target == -1 and snp_check_output <= 5:
+        print(f"{kmer} was found in target at position: {position_in_target} with accectable snps {snp_check_output}")
+    if position_in_off_target != -1:
+        print(f"{kmer} failed as it was in off target")
+    if snp_check_output > 5:
+        print(f"{kmer} was found at position: {position_in_target} but had too many snps: {snp_check_output}")
