@@ -7,7 +7,7 @@ from Bio.SeqUtils import gc_fraction
 import dna_jellyfish as jellyfish
 from collections import Counter
 import pickle
-import re
+from termcolor import colored
 
 #use kmer counter to return a table of kmers of specified length from supplied fasta
 def run_kmer_counter(kmer_length, fasta):
@@ -77,9 +77,31 @@ def gc_cutoffs(kmers, position, gc_min, gc_max, returned_kmers):
 def snp_checker(primer_range, snp_list):
     snp_count = 0
     for snp in snp_list:
-        if snp in primer_range:
+        if primer_range[0] <= snp <= primer_range[1]:
             snp_count +=1
     return snp_count
+
+def insert_character_for_colour(kmer, position_list):
+    kmer_build = []
+    for i,letter in enumerate(kmer):
+        if i in position_list:
+            if 22 <= i <= 29:
+                kmer_build.append( colored(letter, 'red'))
+            else:
+                kmer_build.append( colored(letter, 'green'))
+        else:
+            kmer_build.append(letter)
+    return ''.join(kmer_build)
+
+def snp_highlighter(kmer, primer_range, snp_list):
+    position_list = []
+    snp_count = 0
+    for snp in snp_list:
+        if primer_range[0] <= snp <= primer_range[1]:
+            position_list.append(snp-primer_range[0])
+            snp_count +=1
+    coloured_kmer = insert_character_for_colour(kmer, position_list)
+    return snp_count, coloured_kmer
 
 target_gene_file = "MAB_genes.fa"
 
@@ -100,6 +122,8 @@ snp_file = "./MAB_5perc"
 whole_fasta = SeqIO.read(whole_organism_file, "fasta")
 
 off_target_fasta = SeqIO.read(whole_off_target_organism_file, "fasta")
+
+accepted_snps = 5
 
 #If pickle file path exists use it if not make a new one! Name is based off of input file name without extension + .pickle
 if not Path(pickle_db_name).is_file():
@@ -126,7 +150,7 @@ snp_list = []
 print("checking master file for chosen primers")
 with open(snp_file, "r") as snp_locations:
     for snp in snp_locations:
-        snp_list.append(snp)
+        snp_list.append(int(snp.strip()))
 snp_locations.close()
 
 
@@ -135,11 +159,11 @@ snp_locations.close()
 for kmer in gc_calculated:
     position_in_target = whole_fasta.seq.lower().find(kmer.lower())
     position_in_off_target = off_target_fasta.seq.lower().find(kmer.lower())
-    primer_range = range(position_in_target, position_in_target+50)
-    snp_check_output = snp_checker(primer_range, snp_list)
-    if position_in_target != -1 and position_in_off_target == -1 and snp_check_output <= 5:
-        print(f"{kmer} was found in target at position: {position_in_target} with accectable snps {snp_check_output}")
+    primer_range = [position_in_target, position_in_target+50]
+    snp_check_output = snp_highlighter(kmer, primer_range, snp_list)
+    if position_in_target != -1 and position_in_off_target == -1 and snp_check_output[0] <= accepted_snps:
+        print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with accectable snps {snp_check_output[0]}")
     if position_in_off_target != -1:
-        print(f"{kmer} failed as it was in off target")
-    if snp_check_output > 5:
-        print(f"{kmer} was found at position: {position_in_target} but had too many snps: {snp_check_output}")
+        print(f"{snp_check_output[1]} failed as it was in off target")
+    if snp_check_output[0] > accepted_snps:
+        print(f"{snp_check_output[1]} was found at position: {position_in_target} but had too many snps: {snp_check_output[0]}")
