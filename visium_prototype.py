@@ -85,7 +85,7 @@ def insert_character_for_colour(kmer, position_list):
     kmer_build = []
     for i,letter in enumerate(kmer):
         if i in position_list:
-            if 22 <= i <= 29:
+            if 21 <= i <= 28:
                 kmer_build.append( colored(letter, 'red'))
             else:
                 kmer_build.append( colored(letter, 'green'))
