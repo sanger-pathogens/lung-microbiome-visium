@@ -155,7 +155,6 @@ if __name__ == "__main__":
     with open(args.snp_file, "r") as snp_locations:
         for snp in snp_locations:
             snp_list.append(int(snp.strip()))
-    snp_locations.close()
 
 
     #take all kmers that survived all filters and ensure they exist in the target but not off target
