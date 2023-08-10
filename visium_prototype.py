@@ -11,8 +11,8 @@ from termcolor import colored
 
 #use kmer counter to return a table of kmers of specified length from supplied fasta
 def run_kmer_counter(kmer_length, fasta):
-    cmd = f'./kmer-counter/kmer-counter --fasta --k={kmer_length} {fasta}'
-    output = subprocess.check_output(cmd, shell=True)
+    cmd = ["./kmer-counter/kmer-counter", "--fasta", "--k", kmer_length, fasta]
+    output = subprocess.check_output(cmd)
     return output
 
 #use jellyfish to return a table of kmers of specified length from supplied fasta
