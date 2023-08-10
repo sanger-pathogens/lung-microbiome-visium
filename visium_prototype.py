@@ -51,12 +51,13 @@ def pickle_gen(kmer_list, pickle_db_name):
 
 #load back the pickle file
 def retrieve_pickle(pickle_db_name, count, from_pickle):
+    pickled_kmers = from_pickle.copy()
     with open(pickle_db_name, "rb") as file:
         load_dict = pickle.load(file)
         for key, value in load_dict.items():
             if value == count:
-                from_pickle.append(key)
-    return from_pickle
+                pickled_kmers.append(key)
+    return pickled_kmers
 
 #select where base i.e. T is in position i.e. 25 on the kmer and add to blank list if true
 def base_position_cutoff(kmers, position, base, returned_kmers):
