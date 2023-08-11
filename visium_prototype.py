@@ -104,6 +104,12 @@ def snp_highlighter(kmer, primer_range, snp_list):
     coloured_kmer = insert_character_for_colour(kmer, position_list)
     return snp_count, coloured_kmer
 
+def query_jellyfish(kmer_db, kmer):
+    qf = jellyfish.QueryMerFile(kmer_db)
+    mer = jellyfish.MerDNA(kmer)
+    mer.canonicalize()
+    return qf[mer]
+
 target_gene_file = "MAB_genes.fa"
 
 whole_organism_file = "M_ab.fa"
@@ -131,24 +137,19 @@ if not Path(pickle_db_name).is_file():
     print(f"generating pickle db of kmers from {target_gene_file}")
     kmers = run_kmer_counter(kmer_size, target_gene_file)
     kmer_dict = generate_kmer_dict(kmers)
-    returned_kmers = []
-    kmers_for_db = get_kmers(kmer_dict, returned_kmers)
+    kmers_for_db = get_kmers(kmer_dict, [])
     print('writing pickle DB')
     pickle_gen(kmers_for_db, pickle_db_name)
 else:
     print(f"using pre-generated pickle file {pickle_db_name}")
 #run each of the filters in turn re-setting the list inbetween
-from_pickle = []
-unique_kmer = retrieve_pickle(pickle_db_name, 1, from_pickle)
+unique_kmer = retrieve_pickle(pickle_db_name, 1, [])
 print(f"selecting kmers that have base {base} in position {position} with gc between {gc_min} and {gc_max}")
-returned_kmers = []
-target_base_kmers = base_position_cutoff(unique_kmer, position, base, returned_kmers)
-returned_kmers = []
-gc_calculated = gc_cutoffs(target_base_kmers, position, gc_min, gc_max, returned_kmers)
+target_base_kmers = base_position_cutoff(unique_kmer, position, base, [])
+gc_calculated = gc_cutoffs(target_base_kmers, position, gc_min, gc_max, [])
 
 
 snp_list = []
-print("checking master file for chosen primers")
 with open(snp_file, "r") as snp_locations:
     for snp in snp_locations:
         snp_list.append(int(snp.strip()))
@@ -159,12 +160,12 @@ snp_locations.close()
 #post error if they are in the off target or if they have too likely to have snps affecting function
 for kmer in gc_calculated:
     position_in_target = whole_fasta.seq.lower().find(kmer.lower())
-    position_in_off_target = off_target_fasta.seq.lower().find(kmer.lower())
+    position_in_off_target = query_jellyfish("mer_counts.jf", kmer)
     primer_range = [position_in_target, position_in_target+50]
     snp_check_output = snp_highlighter(kmer, primer_range, snp_list)
-    if position_in_target != -1 and position_in_off_target == -1 and snp_check_output[0] <= accepted_snps:
+    if position_in_target != -1 and position_in_off_target == 0 and snp_check_output[0] <= accepted_snps:
         print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with accectable snps {snp_check_output[0]}")
-    if position_in_off_target != -1:
+    if position_in_off_target != 0:
         print(f"{snp_check_output[1]} failed as it was in off target")
     if snp_check_output[0] > accepted_snps:
         print(f"{snp_check_output[1]} was found at position: {position_in_target} but had too many snps: {snp_check_output[0]}")
