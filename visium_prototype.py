@@ -11,8 +11,8 @@ from termcolor import colored
 
 #use kmer counter to return a table of kmers of specified length from supplied fasta
 def run_kmer_counter(kmer_length, fasta):
-    cmd = ["./kmer-counter/kmer-counter", "--fasta", "--k", kmer_length, fasta]
-    output = subprocess.check_output(cmd)
+    cmd = f"./kmer-counter/kmer-counter --fasta --k {kmer_length} {fasta}"
+    output = subprocess.check_output(cmd, shell=True)
     return output
 
 #use jellyfish to return a table of kmers of specified length from supplied fasta
@@ -44,10 +44,11 @@ def get_kmers(d, returned_kmers):
 #save a snapshot of the kmer_list as it is much quicker to regen from a pickle file
 def pickle_gen(kmer_list, pickle_db_name):
     kmer_dict = dict(Counter(kmer_list))
+    single_count_kmer_db = {kmer_str:count for kmer_str, count in kmer_dict.items() if count == 1}
     pickle_file = open(pickle_db_name, "wb")
-    pickle.dump(kmer_dict, pickle_file)
+    pickle.dump(single_count_kmer_db, pickle_file)
     pickle_file.close()
-    return f"{pickle_db_name} was brined to perfection"
+    print(f"{pickle_db_name} was brined to perfection")
 
 #load back the pickle file
 def retrieve_seq_by_count_from_pickle(pickle_db_name, count, from_pickle):
