@@ -42,6 +42,7 @@ def get_kmers(d, returned_kmers):
     return returned_kmers
 
 #save a snapshot of the kmer_list as it is much quicker to regen from a pickle file
+#also iterate through the keys in the kmer dictionary and remove those which have duplcates (i.e. not counted only once)
 def pickle_gen(kmer_list, pickle_db_name):
     kmer_dict = dict(Counter(kmer_list))
     single_count_kmer_db = {kmer_str:count for kmer_str, count in kmer_dict.items() if count == 1}
@@ -50,7 +51,7 @@ def pickle_gen(kmer_list, pickle_db_name):
     pickle_file.close()
     print(f"{pickle_db_name} was brined to perfection")
 
-#load back the pickle file
+#load back the pickle file checkpoint if starting from later
 def retrieve_seq_by_count_from_pickle(pickle_db_name, count, from_pickle):
     pickled_kmers = from_pickle.copy()
     with open(pickle_db_name, "rb") as file:
@@ -76,6 +77,8 @@ def gc_cutoffs(kmers, position, gc_min, gc_max, returned_kmers):
     return returned_kmers
 
 #compare coordinates covered my primer and identify if any land on common SNP spots
+#Currently not used as the colour method is nice for testing however this will also determine if too many SNP's on either side
+#Maybe a flag to print to terminal with colour or print to file using this method?
 def snp_checker(primer_range, snp_list):
     snp_count_first_half = 0
     snp_count_second_half = 0
@@ -89,6 +92,8 @@ def snp_checker(primer_range, snp_list):
     else:
         return True
 
+#Use the kmer and list of positions to replace bases with coloured versions depending on location in primer
+#red if in the center of the string i.e. not accepted or green where up to 5 can be allowed
 def insert_character_for_colour(kmer, position_list):
     kmer_build = []
     for i,letter in enumerate(kmer):
@@ -101,6 +106,8 @@ def insert_character_for_colour(kmer, position_list):
             kmer_build.append(letter)
     return ''.join(kmer_build)
 
+#Count the number of snps in the primer according to mapping SNP info and call highligher function returning this coloured string
+#as well as the total SNP count so the user can determine if its useable as a probe
 def snp_highlighter(kmer, primer_range, snp_list):
     position_list = []
     snp_count = 0
@@ -111,6 +118,8 @@ def snp_highlighter(kmer, primer_range, snp_list):
     coloured_kmer = insert_character_for_colour(kmer, position_list)
     return snp_count, coloured_kmer
 
+#Simple query function for off target jellyfish DB searches the jelly DB for a match for the primer either returns a 0 if it isn't present (no match)
+#or a count based on how many matches there are.
 def query_jellyfish(kmer_db, kmer):
     qf = jellyfish.QueryMerFile(kmer_db)
     mer = jellyfish.MerDNA(kmer)
