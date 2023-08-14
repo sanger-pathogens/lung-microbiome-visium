@@ -50,7 +50,7 @@ def pickle_gen(kmer_list, pickle_db_name):
     return f"{pickle_db_name} was brined to perfection"
 
 #load back the pickle file
-def retrieve_pickle(pickle_db_name, count, from_pickle):
+def retrieve_seq_by_count_from_pickle(pickle_db_name, count, from_pickle):
     pickled_kmers = from_pickle.copy()
     with open(pickle_db_name, "rb") as file:
         load_dict = pickle.load(file)
@@ -76,11 +76,17 @@ def gc_cutoffs(kmers, position, gc_min, gc_max, returned_kmers):
 
 #compare coordinates covered my primer and identify if any land on common SNP spots
 def snp_checker(primer_range, snp_list):
-    snp_count = 0
+    snp_count_first_half = 0
+    snp_count_second_half = 0
     for snp in snp_list:
-        if primer_range[0] <= snp <= primer_range[1]:
-            snp_count +=1
-    return snp_count
+        if primer_range[0] <= snp <= primer_range[1]-24:
+            snp_count_first_half +=1
+        if primer_range[1]-25 <= snp <= primer_range[1]:
+            snp_count_second_half +=1
+    if snp_count_first_half or snp_count_second_half >= 5:
+        return False
+    else:
+        return True
 
 def insert_character_for_colour(kmer, position_list):
     kmer_build = []
@@ -143,7 +149,7 @@ if not Path(pickle_db_name).is_file():
 else:
     print(f"using pre-generated pickle file {pickle_db_name}")
 #run each of the filters in turn re-setting the list inbetween
-unique_kmer = retrieve_pickle(pickle_db_name, 1, [])
+unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name, 1, [])
 print(f"selecting kmers that have base {base} in position {position} with gc between {gc_min} and {gc_max}")
 target_base_kmers = base_position_cutoff(unique_kmer, position, base, [])
 gc_calculated = gc_cutoffs(target_base_kmers, position, gc_min, gc_max, [])
