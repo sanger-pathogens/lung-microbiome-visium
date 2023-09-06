@@ -71,7 +71,7 @@ class Parser:
             "-l",
             "--base-limits",  # position, base
             type=cls.validate_file,
-            help="Path to file containing a list positions in the probe (zero-indexed?) and corresponding base (A,T,G,C) that must exist in that position",
+            help="Path to file containing a list of positions in the probe (counting from 1) and corresponding base (A,T,G,C) that must exist in that position",
         ) 
         optional.add_argument(
             "-o",
