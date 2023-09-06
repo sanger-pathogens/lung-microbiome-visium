@@ -78,16 +78,17 @@ def gc_cutoffs(kmers, position, gc_min, gc_max, returned_kmers):
             returned_kmers.append(kmer)
     return returned_kmers
 
-def snp_checker(primer_range, snp_list):
+def snp_checker(primer_start, kmer_size, snp_list):
     #compare coordinates covered my primer and identify if any land on common SNP spots
     #Currently not used as the colour method is nice for testing however this will also determine if too many SNP's on either side
     #Maybe a flag to print to terminal with colour or print to file using this method?
+    halfway = kmer_size / 2
     snp_count_first_half = 0
     snp_count_second_half = 0
     for snp in snp_list:
-        if primer_range[0] <= snp <= primer_range[1]-24:
+        if primer_start <= snp <= primer_start+halfway:
             snp_count_first_half +=1
-        if primer_range[1]-25 <= snp <= primer_range[1]:
+        if primer_start+halfway <= snp <= primer_start+kmer_size:
             snp_count_second_half +=1
     if snp_count_first_half or snp_count_second_half >= 5:
         return False
@@ -108,14 +109,14 @@ def insert_character_for_colour(kmer, position_list):
             kmer_build.append(letter)
     return ''.join(kmer_build)
 
-def snp_highlighter(kmer, primer_range, snp_list):
-    #Count the number of snps in the primer according to mapping SNP info and call highligher function returning this coloured string
+def snp_highlighter(kmer, primer_start, primer_size, snp_list):
+    #Count the number of snps in the kmer according to mapping SNP info and call highligher function returning this coloured string
     #as well as the total SNP count so the user can determine if its useable as a probe
     position_list = []
     snp_count = 0
     for snp in snp_list:
-        if primer_range[0] <= snp <= primer_range[1]:
-            position_list.append(snp-primer_range[0])
+        if primer_start <= snp <= primer_start+primer_size:
+            position_list.append(snp-primer_start)
             snp_count +=1
     coloured_kmer = insert_character_for_colour(kmer, position_list)
     return snp_count, coloured_kmer
@@ -179,8 +180,7 @@ snp_locations.close()
 for kmer in gc_calculated:
     position_in_target = whole_fasta.seq.lower().find(kmer.lower())
     position_in_off_target = query_jellyfish("mer_counts.jf", kmer)
-    primer_range = [position_in_target, position_in_target+50]
-    snp_check_output = snp_highlighter(kmer, primer_range, snp_list)
+    snp_check_output = snp_highlighter(kmer, position_in_target, kmer_size, snp_list)
     if position_in_target != -1 and position_in_off_target == 0 and snp_check_output[0] <= accepted_snps:
         print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with accectable snps {snp_check_output[0]}")
     if position_in_off_target != 0:
