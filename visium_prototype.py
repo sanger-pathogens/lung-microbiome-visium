@@ -34,10 +34,8 @@ def generate_kmer_dict(cmd_output):
 
 def get_kmers(d, returned_kmers):
     #loop through dictionary of dictionarys and generate list of kmers for downstream processing
-    for k, v in d.copy().items():
-        if isinstance(v, dict):
-            get_kmers(v, returned_kmers)
-        else:
+    for key in d.copy().items():
+        for k in key:
             returned_kmers.append(k)
     return returned_kmers
 
@@ -162,7 +160,7 @@ if not Path(pickle_db_name).is_file():
     pickle_gen(kmers_for_db, pickle_db_name)
 else:
     print(f"using pre-generated pickle file {pickle_db_name}")
-#run each of the filters in turn re-setting the list inbetween
+#run each of the filters in turn
 unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name)
 print(f"selecting kmers that have base {base} in position {position} with gc between {gc_min} and {gc_max}")
 target_base_kmers = base_position_cutoff(unique_kmer, position, base)
@@ -183,7 +181,7 @@ for kmer in gc_calculated:
     position_in_off_target = query_jellyfish("mer_counts.jf", kmer)
     snp_check_output = snp_highlighter(kmer, position_in_target, kmer_size, snp_list)
     if position_in_target != -1 and position_in_off_target == 0 and snp_check_output[0] <= accepted_snps:
-        print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with accectable snps {snp_check_output[0]}")
+        print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with acceptable snps {snp_check_output[0]}")
     if position_in_off_target != 0:
         print(f"{snp_check_output[1]} failed as it was in off target")
     if snp_check_output[0] > accepted_snps:
