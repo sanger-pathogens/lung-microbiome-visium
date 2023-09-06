@@ -65,7 +65,7 @@ class Parser:
             "--kmer-size",  # kmer-size
             default = 50,
             type=int,
-            help="Size of kmer (or probe)",
+            help="Size of k-mer (or probe)",
         )
         optional.add_argument(
             "-l",
