@@ -8,6 +8,7 @@ import dna_jellyfish as jellyfish
 from collections import Counter
 import pickle
 from termcolor import colored
+import argparse
 
 def run_kmer_counter(kmer_length, fasta):
     #use kmer counter to return a table of kmers of specified length from supplied fasta
@@ -130,30 +131,28 @@ def query_jellyfish(kmer_db, kmer):
 
 target_gene_file = "MAB_genes.fa"
 
-whole_organism_file = "M_ab.fa"
 
-whole_off_target_organism_file = "Pseudomonas_aeruginosa_PAO1_v2.fa"
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+parser.add_argument("--target_gene_file", default = "MAB_genes.fa")
+parser.add_argument("--on_target_genome_file", default = "M_ab.fa")
+parser.add_argument("--off_target_kmer_db", default = "mer_counts.jf")
+parser.add_argument("--kmer_size", default = 50)
+parser.add_argument("--position", default = 24)
+parser.add_argument("--base", default = "T")
+parser.add_argument("--gc_min", default = 44)
+parser.add_argument("--gc_max", default =72)
+parser.add_argument("--snp_file", default = "./MAB_5perc")
+parser.add_argument("--accepted_snps", default = 5)
+args = parser.parse_args()
 
-snp_info = "MAB_5perc"
+pickle_db_name = f"{Path(args.target_gene_file).stem}.pickle"
 
-kmer_size, position, base  = 50, 24, "T"
-
-gc_min, gc_max = 44, 72
-
-pickle_db_name = f"{Path(target_gene_file).stem}.pickle"
-
-snp_file = "./MAB_5perc"
-
-whole_fasta = SeqIO.read(whole_organism_file, "fasta")
-
-off_target_fasta = SeqIO.read(whole_off_target_organism_file, "fasta")
-
-accepted_snps = 5
+whole_fasta = SeqIO.read(args.on_target_genome_file, "fasta")
 
 #If pickle file path exists use it if not make a new one! Name is based off of input file name without extension + .pickle
 if not Path(pickle_db_name).is_file():
-    print(f"generating pickle db of kmers from {target_gene_file}")
-    kmers = run_kmer_counter(kmer_size, target_gene_file)
+    print(f"generating pickle db of kmers from {args.target_gene_file}")
+    kmers = run_kmer_counter(args.kmer_size, args.target_gene_file)
     kmer_dict = generate_kmer_dict(kmers)
     kmers_for_db = get_kmers(kmer_dict, [])
     print('writing pickle DB')
@@ -162,13 +161,13 @@ else:
     print(f"using pre-generated pickle file {pickle_db_name}")
 #run each of the filters in turn
 unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name)
-print(f"selecting kmers that have base {base} in position {position} with gc between {gc_min} and {gc_max}")
-target_base_kmers = base_position_cutoff(unique_kmer, position, base)
-gc_calculated = gc_cutoffs(target_base_kmers, position, gc_min, gc_max)
+print(f"selecting kmers that have base {args.base} in position {args.position} with gc between {args.gc_min} and {args.gc_max}")
+target_base_kmers = base_position_cutoff(unique_kmer, args.position, args.base)
+gc_calculated = gc_cutoffs(target_base_kmers, args.position, args.gc_min, args.gc_max)
 
 
 snp_list = []
-with open(snp_file, "r") as snp_locations:
+with open(args.snp_file, "r") as snp_locations:
     for snp in snp_locations:
         snp_list.append(int(snp.strip()))
 snp_locations.close()
@@ -178,11 +177,11 @@ snp_locations.close()
 #post error if they are in the off target or if they have too likely to have snps affecting function
 for kmer in gc_calculated:
     position_in_target = whole_fasta.seq.lower().find(kmer.lower())
-    position_in_off_target = query_jellyfish("mer_counts.jf", kmer)
-    snp_check_output = snp_highlighter(kmer, position_in_target, kmer_size, snp_list)
-    if position_in_target != -1 and position_in_off_target == 0 and snp_check_output[0] <= accepted_snps:
+    position_in_off_target = query_jellyfish(args.off_target_kmer_db, kmer)
+    snp_check_output = snp_highlighter(kmer, position_in_target, args.kmer_size, snp_list)
+    if position_in_target != -1 and position_in_off_target == 0 and snp_check_output[0] <= args.accepted_snps:
         print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with acceptable snps {snp_check_output[0]}")
     if position_in_off_target != 0:
         print(f"{snp_check_output[1]} failed as it was in off target")
-    if snp_check_output[0] > accepted_snps:
+    if snp_check_output[0] > args.accepted_snps:
         print(f"{snp_check_output[1]} was found at position: {position_in_target} but had too many snps: {snp_check_output[0]}")
