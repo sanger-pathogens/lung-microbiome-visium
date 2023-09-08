@@ -133,16 +133,16 @@ target_gene_file = "MAB_genes.fa"
 
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-parser.add_argument("--target_gene_file", default = "MAB_genes.fa")
-parser.add_argument("--on_target_genome_file", default = "M_ab.fa")
-parser.add_argument("--off_target_kmer_db", default = "mer_counts.jf")
-parser.add_argument("--kmer_size", default = 50)
-parser.add_argument("--position", default = 24)
-parser.add_argument("--base", default = "T")
-parser.add_argument("--gc_min", default = 44)
-parser.add_argument("--gc_max", default =72)
-parser.add_argument("--snp_file", default = "./MAB_5perc")
-parser.add_argument("--accepted_snps", default = 5)
+parser.add_argument("--target_gene_file", default = "MAB_genes.fa", help = "A file containing a set of target genes in multi fasta format.")
+parser.add_argument("--on_target_genome_file", default = "M_ab.fa", help = "A reference genome for your target organism to verify position of target gene.")
+parser.add_argument("--off_target_kmer_db", default = "mer_counts.jf", help = "A jellyfish kmer DB file containing off target references to check against.")
+parser.add_argument("--kmer_size", default = 50, help = "Specified length of kmer (default = 50)")
+parser.add_argument("--position", default = 24, help = "Position for targeted base (usually the halfway point of the probe)")
+parser.add_argument("--base", default = "T", help = "Base used as target in chosen position in probe")
+parser.add_argument("--gc_min", default = 44, help = "Minimum allowed GC % on either side of the chosen base")
+parser.add_argument("--gc_max", default = 72, help = "Maximum allowed GC % on either side of the chosen base")
+parser.add_argument("--snp_file", default = "./MAB_5perc", help = "File containing SNP locations in provided MSA (soon to be removed)")
+parser.add_argument("--accepted_snps", default = 5, help = "Number of SNP's allowed on either side of the chosen base")
 args = parser.parse_args()
 
 pickle_db_name = f"{Path(args.target_gene_file).stem}.pickle"
