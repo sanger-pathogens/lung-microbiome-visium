@@ -34,7 +34,7 @@ def test_get_ref_genome():
 
 def test_get_test_genes():
     test_gene_list = get_genome_and_genes('./testgenes.fa','./testref.fa')
-    assert test_gene_list[0] == ['GeneName1', 'aaaa', 'GeneName2', 'tttt']
+    assert test_gene_list[0] == [('GeneName1', 'aaaa'), ('GeneName2', 'tttt')]
 
 
 def test_gene_presence_check(capsys):
