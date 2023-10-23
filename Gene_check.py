@@ -6,17 +6,17 @@ def get_genome_and_genes(test_gene_file, reference_genome):
     :param str reference_genome: string formatted path to file containing reference genome
 
     :return: A tuple containing two elements:
-        - `gene_list`: List of tuples, where each tuple contains a gene name and its sequence.
+        - `gene_dict`: Dictionary of Gene names and sequences.
         - `ref_string`: String containing the entire reference genome.
 
-    :rtype: tuple[list[tuple], str]
+    :rtype: tuple[dict, str]
     """
 
     # This part of the function takes the fasta file that contains the genes whose presence is being tested against the
     # reference genome and returns them as a list of individual gene names and genes
 
     # list of gene names and gene sequences
-    gene_list = []
+    gene_dict = {}
     # name of gene
     gene_name = None
     # for multi-line gene sequences, can then be joined when completed
@@ -29,7 +29,7 @@ def get_genome_and_genes(test_gene_file, reference_genome):
             if line.startswith('>'):
                 # if a line starts with '>', it's assumed to be a gene name and saves the previous gene if there was one
                 if gene_name is not None:
-                    gene_list.append((gene_name, ''.join(gene_sequence)))
+                    gene_dict[gene_name] = ''.join(gene_sequence)
                     gene_sequence = []
                 gene_name = line.lstrip('>').strip()
             else:
@@ -38,7 +38,7 @@ def get_genome_and_genes(test_gene_file, reference_genome):
 
         # append the last gene in the file.
         if gene_name is not None:
-            gene_list.append((gene_name, ''.join(gene_sequence)))
+            gene_dict[gene_name] = ''.join(gene_sequence)
 
     # This part of the function takes the fasta file that contains the reference genome and returns the reference genome
     # as a string.
@@ -49,7 +49,7 @@ def get_genome_and_genes(test_gene_file, reference_genome):
             if lines[0] != '>':
                 ref_string += lines.rstrip('\n')
 
-    return gene_list, ref_string
+    return gene_dict, ref_string
 
 
 def gene_presence_check(test_gene_file, reference_genome):
@@ -69,9 +69,8 @@ def gene_presence_check(test_gene_file, reference_genome):
     test = genome_and_genes[0]
     ref = genome_and_genes[1]
     count = 0
-    for gene in test:
-        if gene[1] not in ref:
-            gene_name = gene[0]
+    for gene_name, gene_sequence in test.items():  # Loop over dictionary
+        if gene_sequence not in ref:
             error_message = f"Gene {gene_name} was not found in reference genome"
             print(error_message)
             raise SystemExit(1)
