@@ -75,8 +75,7 @@ def gene_presence_check(test_gene_file, reference_genome):
             - 0: Exits with code 0 when all genes are present in the reference genome.
             - 1: Exits with code 1 if a gene is not found in the reference genome.
     """
-    genome_and_genes = get_test_genes(test_gene_file)
-    test = genome_and_genes
+    test = get_test_genes(test_gene_file)
     ref = next(iter(get_ref_genome(reference_genome).values()))
     count = 0
     for gene_name, gene_sequence in test.items():  # Loop over dictionary

@@ -12,6 +12,7 @@ def test_get_ref_genome():
     result = get_ref_genome('./testref.fa')
     assert result == {'asdf': 'aaaactgcgggg'}
 
+
 def test_gene_presence_check_invalid(capsys):
     with pytest.raises(SystemExit) as exit_info:
         gene_presence_check('./testgenes.fa','./testref.fa')
