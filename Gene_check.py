@@ -1,15 +1,12 @@
-def get_genome_and_genes(test_gene_file, reference_genome):
+def get_test_genes(test_gene_file):
     """
     This function retrieves and parses a file containing genes being tested and a reference genome.
 
-    :param str test_gene_file: string formatted path to file containing genes being tested
-    :param str reference_genome: string formatted path to file containing reference genome
+    :param str test_gene_file: The path to the file containing genes being tested in FASTA format.
 
-    :return: A tuple containing two elements:
-        - `gene_dict`: Dictionary of Gene names and sequences.
-        - `ref_string`: String containing the entire reference genome.
+    :return: A dictionary containing gene names and their sequences.
+    :rtype: dict
 
-    :rtype: tuple[dict, str]
     """
 
     # This part of the function takes the fasta file that contains the genes whose presence is being tested against the
@@ -40,16 +37,29 @@ def get_genome_and_genes(test_gene_file, reference_genome):
         if gene_name is not None:
             gene_dict[gene_name] = ''.join(gene_sequence)
 
-    # This part of the function takes the fasta file that contains the reference genome and returns the reference genome
-    # as a string.
+    return gene_dict
+
+
+def get_ref_genome(reference_genome):
+    """
+    :param str reference_genome: The path to the file containing the reference genome.
+
+    :return: A dictionary containing the reference genome with gene name as the key and sequence as the value.
+    :rtype: dict
+    """
+    gene_name = None
+    ref_dict = {}
 
     with open(reference_genome) as ref:
         ref_string = ''
         for lines in ref:
-            if lines[0] != '>':
+            if lines.startswith('>'):
+                gene_name = lines.lstrip('>').strip()
+            else:
                 ref_string += lines.rstrip('\n')
+        ref_dict[gene_name] = ref_string
 
-    return gene_dict, ref_string
+    return ref_dict
 
 
 def gene_presence_check(test_gene_file, reference_genome):
@@ -65,9 +75,9 @@ def gene_presence_check(test_gene_file, reference_genome):
             - 0: Exits with code 0 when all genes are present in the reference genome.
             - 1: Exits with code 1 if a gene is not found in the reference genome.
     """
-    genome_and_genes = get_genome_and_genes(test_gene_file, reference_genome)
-    test = genome_and_genes[0]
-    ref = genome_and_genes[1]
+    genome_and_genes = get_test_genes(test_gene_file)
+    test = genome_and_genes
+    ref = next(iter(get_ref_genome(reference_genome).values()))
     count = 0
     for gene_name, gene_sequence in test.items():  # Loop over dictionary
         if gene_sequence not in ref:
