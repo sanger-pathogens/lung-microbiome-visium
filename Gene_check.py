@@ -1,4 +1,4 @@
-def get_test_genes(test_gene_file):
+def get_genes(test_gene_file):
     """
     This function retrieves and parses a file containing genes being tested and a reference genome.
 
@@ -40,28 +40,6 @@ def get_test_genes(test_gene_file):
     return gene_dict
 
 
-def get_ref_genome(reference_genome):
-    """
-    :param str reference_genome: The path to the file containing the reference genome.
-
-    :return: A dictionary containing the reference genome with gene name as the key and sequence as the value.
-    :rtype: dict
-    """
-    gene_name = None
-    ref_dict = {}
-
-    with open(reference_genome) as ref:
-        ref_string = ''
-        for lines in ref:
-            if lines.startswith('>'):
-                gene_name = lines.lstrip('>').strip()
-            else:
-                ref_string += lines.rstrip('\n')
-        ref_dict[gene_name] = ref_string
-
-    return ref_dict
-
-
 def gene_presence_check(test_gene_file, reference_genome):
     """
     This function compares genes from a test file to a reference genome file using the get_genome_and_genes function.
@@ -75,13 +53,12 @@ def gene_presence_check(test_gene_file, reference_genome):
             - 0: Exits with code 0 when all genes are present in the reference genome.
             - 1: Exits with code 1 if a gene is not found in the reference genome.
     """
-    test = get_test_genes(test_gene_file)
-    ref = next(iter(get_ref_genome(reference_genome).values()))
-    count = 0
+    test = get_genes(test_gene_file)
+    ref = next(iter(get_genes(reference_genome).values()))
+
     for gene_name, gene_sequence in test.items():  # Loop over dictionary
         if gene_sequence not in ref:
             error_message = f"Gene {gene_name} was not found in reference genome"
             print(error_message)
             raise SystemExit(1)
-        count += 1
     print("validation stage successful")

@@ -1,16 +1,12 @@
 import pytest
 
-from Gene_check import gene_presence_check, get_test_genes, get_ref_genome
+from Gene_check import gene_presence_check, get_genes
 
-def test_get_test_genes():
-    result = get_test_genes('./testgenes.fa')
+
+def test_get_genes():
+    result = get_genes('./testgenes.fa')
 
     assert result == {'GeneName1': 'aaaa', 'GeneName2': 'tttt'}
-
-
-def test_get_ref_genome():
-    result = get_ref_genome('./testref.fa')
-    assert result == {'asdf': 'aaaactgcgggg'}
 
 
 def test_gene_presence_check_invalid(capsys):
