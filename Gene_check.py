@@ -28,7 +28,7 @@ def get_genes(test_gene_file):
                 if gene_name is not None:
                     gene_dict[gene_name] = ''.join(gene_sequence)
                     gene_sequence = []
-                gene_name = line.lstrip('>').strip()
+                gene_name = line.split()[0].lstrip('>').strip()
             else:
                 # if it's not a gene name, it's part of the gene sequence.
                 gene_sequence.append(line)
