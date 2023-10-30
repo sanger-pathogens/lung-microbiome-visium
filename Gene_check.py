@@ -40,7 +40,7 @@ def get_genes(test_gene_file):
     return gene_dict
 
 
-def gene_presence_check(test_gene_file, reference_genome):
+def gene_presence_check(test_gene_file, reference_genome_file):
     """
     This function compares genes from a test file to a reference genome file using the get_genome_and_genes function.
 
@@ -54,11 +54,18 @@ def gene_presence_check(test_gene_file, reference_genome):
             - 1: Exits with code 1 if a gene is not found in the reference genome.
     """
     test = get_genes(test_gene_file)
-    ref = next(iter(get_genes(reference_genome).values()))
+    ref = next(iter(get_genes(reference_genome_file).values()))
+    invalid = False
+    failed_genes = []
 
     for gene_name, gene_sequence in test.items():  # Loop over dictionary
         if gene_sequence not in ref:
-            error_message = f"Gene {gene_name} was not found in reference genome"
-            print(error_message)
-            raise SystemExit(1)
-    print("validation stage successful")
+            failed_genes.append(gene_name)
+            invalid = True
+
+    if invalid:
+        error_message = f"Genes {failed_genes} were not found in reference genome"
+        print(error_message)
+        raise SystemExit(1)
+    else:
+        print("validation stage successful")
