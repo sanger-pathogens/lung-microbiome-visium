@@ -2,7 +2,7 @@
 
 from pathlib import Path
 import subprocess
-from Bio import SeqIO
+from Bio import SeqIO, AlignIO
 from Bio.SeqUtils import gc_fraction
 import dna_jellyfish as jellyfish
 from collections import Counter
@@ -129,8 +129,61 @@ def query_jellyfish(kmer_db, kmer):
     mer.canonicalize()
     return qf[mer]
 
-target_gene_file = "MAB_genes.fa"
+def get_sequence(alignment, id):
+    # used to extract reference sequence from the MSA
+    for seq in alignment:
+        if seq.id == id:
+            return seq.seq
 
+
+def get_base_coordinates(sequence):
+    # store positional coords in a list, don't increment position for gaps in the ref sequence
+    ref_positions_list = list()
+    position = 0
+    for base in sequence:
+        if base != "-":
+            position += 1
+        ref_positions_list.append(str(position))
+    return ref_positions_list
+
+
+def get_ref_position_in_msa(sequence, ref_id):
+    # find what sequence is the ref sequence in the MSA
+    i = 0
+    for seq in sequence:
+        if seq.id == ref_id:
+            return i
+        i += 1
+
+
+def get_snps(alignment, ref_position_in_msa, msa_position, ref_position_list):
+    # scan the MSA and use string comparison to check how many SNPs there are across each base in the MSA
+    sequences = alignment[:, msa_position]
+    ref_base = sequences[ref_position_in_msa]
+
+    ref_position = ref_position_list[msa_position]
+
+    snp_count = len(sequences) - sequences.count(ref_base)
+    if snp_count != 0:
+        return ref_position, snp_count
+
+
+def generate_snp_dict(alignment, ref_position_in_msa, ref_position_list, sequence_length):
+    # generate snp dict {'ref_position':snp_count}
+    snp_dict = dict()
+    for i in range(0, sequence_length):
+       snps = get_snps(alignment, ref_position_in_msa, i, ref_position_list)
+       if snps:
+            # to account for gaps, if the position does not already exist, add it to the dict
+            if not snp_dict.get(snps[0]):
+                snp_dict[snps[0]] = snps[1]
+            # if it does exist i.e. there is a gap in the ref, then add to the SNP count that is there already
+            # I don't think we should compare for SNPs where there is a gap in the ref alignment, so I've commented this out
+            # But if you do want to do this, comment it back in :)
+            #else:
+            #    snp_dict_count = snp_dict[snps[0]] + snps[1]
+            #    snp_dict[snps[0]] = snp_dict_count
+    return snp_dict
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 parser.add_argument("--target_gene_file", default = "MAB_genes.fa", help = "A file containing a set of target genes in multi fasta format.")
@@ -172,6 +225,20 @@ with open(args.snp_file, "r") as snp_locations:
         snp_list.append(int(snp.strip()))
 snp_locations.close()
 
+I should lock my laptop <3
+msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
+
+alignment = AlignIO.read(msa_file, "fasta")
+
+comparison_seq = open(msa_file).readline().replace('>', '').rstrip()
+
+ref_sequence = get_sequence(alignment, comparison_seq)
+ref_coords = get_base_coordinates(ref_sequence)
+ref_position = get_ref_position_in_msa(alignment, comparison_seq)
+snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequence))
+print(snp_dict)
+
+primerFile = open('demo.txt', 'w')
 
 #take all kmers that survived all filters and ensure they exist in the target but not off target
 #post error if they are in the off target or if they have too likely to have snps affecting function
@@ -180,8 +247,11 @@ for kmer in gc_calculated:
     position_in_off_target = query_jellyfish(args.off_target_kmer_db, kmer)
     snp_check_output = snp_highlighter(kmer, position_in_target, args.kmer_size, snp_list)
     if position_in_target != -1 and position_in_off_target == 0 and snp_check_output[0] <= args.accepted_snps:
-        print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with acceptable snps {snp_check_output[0]}")
+        print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with acceptable snps {snp_check_output[0]}", file = primerFile)
     if position_in_off_target != 0:
-        print(f"{snp_check_output[1]} failed as it was in off target")
+        print(f"{snp_check_output[1]} failed as it was in off target", file = primerFile)
     if snp_check_output[0] > args.accepted_snps:
-        print(f"{snp_check_output[1]} was found at position: {position_in_target} but had too many snps: {snp_check_output[0]}")
+        print(f"{snp_check_output[1]} was found at position: {position_in_target} but had too many snps: {snp_check_output[0]}", file = primerFile)
+
+
+primerFile.close()
