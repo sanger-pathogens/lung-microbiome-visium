@@ -225,7 +225,6 @@ with open(args.snp_file, "r") as snp_locations:
         snp_list.append(int(snp.strip()))
 snp_locations.close()
 
-I should lock my laptop <3
 msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
 
 alignment = AlignIO.read(msa_file, "fasta")
