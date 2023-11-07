@@ -49,23 +49,23 @@ def gene_presence_check(test_gene_file, reference_genome_file):
         - reference_genome (str): Path to the file containing the reference genome.
 
     Raises:
-        - SystemExit:
-            - 0: Exits with code 0 when all genes are present in the reference genome.
-            - 1: Exits with code 1 if a gene is not found in the reference genome.
+        - ValueError if any genes are invalid, returns true if all valid
     """
     test = get_genes(test_gene_file)
-    ref = next(iter(get_genes(reference_genome_file).values()))
-    invalid = False
+    ref = get_genes(reference_genome_file)
+    valid = True
+
     failed_genes = []
+    for genome_name, genome_sequence in ref.items():
+        for gene_name, gene_sequence in test.items():  # Loop over dictionary
+            if gene_sequence not in genome_sequence:
+                failed_genes.append(gene_name)
+                valid = False
 
-    for gene_name, gene_sequence in test.items():  # Loop over dictionary
-        if gene_sequence not in ref:
-            failed_genes.append(gene_name)
-            invalid = True
-
-    if invalid:
+    if not valid:
         error_message = f"Genes {failed_genes} were not found in reference genome"
-        print(error_message)
-        raise SystemExit(1)
+        raise ValueError(error_message)
     else:
         print("validation stage successful")
+
+    return valid

@@ -10,16 +10,11 @@ def test_get_genes():
           'MAB_3891c': 'atgatcacagtgttcctggtcgatgaccacgaggtagtgcgtcgtggcctggcggatctgctcgaagaggaagcggatttctcggtgatcgggcaggcctcctcggtcgccgaggcgatggcgcgcattcccgccctgcagcccgacatcgcggtgctggacattcggctgcccgacggcaatggggtggagctgtgccgtgaactacgatccaaacttccgaatctgaactgtctgatgctcacctccttcaccgatgaacacgccatgctggacgcgatcatggcgggggcaggcggttacgtcatcaaggacatcaaggggatggagctcatctccgcggtccggaccgtcggggccggacgctcgctgctggacaaccgggccgctgctgcgttgatgaacaggttgcgtgcggcggcggacaatccgtcgccgttggcgggactcaccgcacaggaacgcaccctgttggagctgatcggggagggactgactaaccgtcagattgcggagcgaatgtttctggcagagaagacggttaaaaactatgtctcgcgtctgctcaccaaactggacctcgagcgccgcacgcaggtcgcggtgctggccaccaaacttgcgcgcgaaaaccaggggctgcacggctga'}
 
 
-def test_gene_presence_check_invalid(capsys):
-    with pytest.raises(SystemExit) as exit_info:
-        gene_presence_check('./test_genes.fa','./test.fa')
-    assert exit_info.value.code == 1
-
-    captured = capsys.readouterr()
-    assert captured.out == "Genes ['not_there', 'also_not_there'] were not found in reference genome\n"
+def test_gene_presence_check_invalid():
+    with pytest.raises(ValueError, match=r"Genes \['not_there', 'also_not_there'\] were not found in reference genome"):
+        gene_presence_check('./test_genes.fa', './test.fa')
 
 
-def test_gene_presence_check_valid(capsys):
-    gene_presence_check('./test_genes_valid.fa', './test.fa')
-    captured = capsys.readouterr()
-    assert captured.out == "validation stage successful\n"
+def test_gene_presence_check_valid():
+    result = gene_presence_check('./test_genes_valid.fa', './test.fa')
+    assert result
