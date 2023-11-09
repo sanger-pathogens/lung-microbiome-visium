@@ -174,15 +174,22 @@ def generate_snp_dict(alignment, ref_position_in_msa, ref_position_list, sequenc
     for i in range(0, sequence_length):
        snps = get_snps(alignment, ref_position_in_msa, i, ref_position_list)
        if snps:
-            # to account for gaps, if the position does not already exist, add it to the dict
-            if not snp_dict.get(snps[0]):
-                snp_dict[snps[0]] = snps[1]
+            # to account for gaps, store the position in a list; multiple occurence of the same position 
+            # (signaling a gapin the reference) will be stared as multiple items of a list
+            snp_dict.setdefault(snps[0], []).append(snps[1])
+            # Oli:
             # if it does exist i.e. there is a gap in the ref, then add to the SNP count that is there already
             # I don't think we should compare for SNPs where there is a gap in the ref alignment, so I've commented this out
             # But if you do want to do this, comment it back in :)
-            #else:
-            #    snp_dict_count = snp_dict[snps[0]] + snps[1]
-            #    snp_dict[snps[0]] = snp_dict_count
+            # Florent:
+            # a gap in the reference means an insertion in the other sequences, which would definitely be detrimental 
+            # to hybridisation of probes; this should be reported, but ideally in a different way. 
+            # I'll make the dict value be a list which length will be the length of the indel + 1.
+            # NB: the issue with this is it's not symetric as insertion in the reference sequence 
+            # (resulting to contiguous gap positions in other sequences) will not be sotred the same way... 
+            # meaning that it won't report the occurence of solid stretches of several deleted nucleotides, 
+            # which would be a notable blocker to probe hybridisation
+            # so ultimately, indels should be reported separately, and k-mers filtered on a separate criterion.
     return snp_dict
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
