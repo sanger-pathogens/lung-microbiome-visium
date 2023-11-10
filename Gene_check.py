@@ -49,7 +49,7 @@ def reverse_complement(my_dict):
     new_dict = {}
     for keys, values in my_dict.items():
         sequence = Seq(values)
-        complement = reverse_string(sequence.complement())
+        complement = sequence.reverse_complement()
         new_dict[keys] = str(complement)
     return new_dict
 
