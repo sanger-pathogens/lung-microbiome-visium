@@ -1,3 +1,5 @@
+from Bio.Seq import Seq
+
 def get_genes(test_gene_file):
     """
     This function retrieves and parses a file containing genes being tested and a reference genome.
@@ -40,6 +42,18 @@ def get_genes(test_gene_file):
     return gene_dict
 
 
+def reverse_complement(my_dict):
+    def reverse_string(string):
+        return string[::-1]
+
+    new_dict = {}
+    for keys, values in my_dict.items():
+        sequence = Seq(values)
+        complement = reverse_string(sequence.complement())
+        new_dict[keys] = str(complement)
+    return new_dict
+
+
 def gene_presence_check(test_gene_file, reference_genome_file):
     """
     This function compares genes from a test file to a reference genome file using the get_genome_and_genes function.
@@ -53,19 +67,22 @@ def gene_presence_check(test_gene_file, reference_genome_file):
     """
     test = get_genes(test_gene_file)
     ref = get_genes(reference_genome_file)
+    test_complement = reverse_complement(test)
     valid = True
 
     failed_genes = []
     for genome_name, genome_sequence in ref.items():
         for gene_name, gene_sequence in test.items():  # Loop over dictionary
-            if gene_sequence not in genome_sequence:
+            if gene_sequence.lower() not in genome_sequence.lower() and test_complement[gene_name].lower() not in genome_sequence.lower():
                 failed_genes.append(gene_name)
                 valid = False
 
     if not valid:
-        error_message = f"Genes {failed_genes} were not found in reference genome"
-        raise ValueError(error_message)
+        print(f"Genes {failed_genes} were not found in reference genome")
     else:
         print("validation stage successful")
 
-    return valid
+    if not failed_genes:
+        failed_genes.append("All genes were found in the reference genome")
+
+    return valid, failed_genes
