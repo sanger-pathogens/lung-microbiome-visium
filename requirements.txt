@@ -1,0 +1,4 @@
+biopython==1.81
+numpy==1.26.2
+pyjellyfish==1.2.0
+termcolor==2.3.0
