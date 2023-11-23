@@ -12,21 +12,26 @@ import argparse
 
 
 def run_kmer_counter(kmer_length, fasta):
-    # use kmer counter to return a table of kmers of specified length from supplied fasta
-    cmd = ["./kmer-counter/kmer-counter", "--fasta", "--k", str(kmer_length), fasta]
-    output = subprocess.check_output(cmd)
+    """
+    Run kmer-counter to return a table of kmers of specified length from the supplied fasta
+    """
+    cmd = f"kmer-counter --fasta --k {kmer_length} {fasta}"
+    output = subprocess.check_output(cmd.split())
     return output
 
 
 def jellyfish_gen(kmer_length, fasta):
-    # use jellyfish to return a table of kmers of specified length from supplied fasta
+    """
+    Run jellyfish to generate a file mer_counts.jf to allow retrieval of kmers of specified length from the supplied fasta
+    """
     cmd = f"jellyfish count -m {kmer_length} -s 100M -t 1 {fasta}"
-    output = subprocess.check_output(cmd, shell=True)
-    return output
+    subprocess.run(cmd.split(), capture_output=True, check=True)
 
 
 def generate_kmer_dict(cmd_output):
-    # Take output from kmer-counter and put into a dictionary's for each entry in multifasta
+    """
+    Convert kmer-counter output into dictionary
+    """
     result = {}
     for line in cmd_output.splitlines():
         line = line.decode("utf-8")
