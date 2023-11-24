@@ -171,7 +171,7 @@ def get_snps(alignment, ref_position_in_msa, msa_position, ref_position_list):
 def generate_snp_dict(alignment, ref_position_in_msa, ref_position_list, sequence_length):
     # generate snp dict {'ref_position':snp_count}
     snp_dict = dict()
-    for i in range(0, sequence_length):
+    for i in range(sequence_length):
        snps = get_snps(alignment, ref_position_in_msa, i, ref_position_list)
        if snps:
             # to account for gaps, store the position in a list; multiple occurence of the same position 
@@ -199,13 +199,17 @@ parser.add_argument("--off_target_kmer_db", default = "mer_counts.jf", help = "A
 parser.add_argument("--kmer_size", default = 50, help = "Specified length of kmer (default = 50)")
 parser.add_argument("--position", default = 24, help = "Position for targeted base (usually the halfway point of the probe)")
 parser.add_argument("--base", default = "T", help = "Base used as target in chosen position in probe")
-parser.add_argument("--gc_min", default = 44, help = "Minimum allowed GC % on either side of the chosen base")
-parser.add_argument("--gc_max", default = 72, help = "Maximum allowed GC % on either side of the chosen base")
+parser.add_argument("--gc_min", default = 44, help = "Minimum allowed GC %% on either side of the chosen base")
+parser.add_argument("--gc_max", default = 72, help = "Maximum allowed GC %% on either side of the chosen base")
 parser.add_argument("--snp_file", default = "./MAB_5perc", help = "File containing SNP locations in provided MSA (soon to be removed)")
 parser.add_argument("--accepted_snps", default = 5, help = "Number of SNP's allowed on either side of the chosen base")
+default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
+parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
+parser.add_argument("--ref_id", help = "Reference ID in MSA file")
+parser.add_argument("--results_file", default = "results.txt", help = "File to output results")
 args = parser.parse_args()
 
-pickle_db_name = f"{Path(args.target_gene_file).stem}.pickle"
+pickle_db_name = Path(args.target_gene_file).with_suffix(".pickle")
 
 whole_fasta = SeqIO.read(args.on_target_genome_file, "fasta")
 
@@ -230,34 +234,30 @@ snp_list = []
 with open(args.snp_file, "r") as snp_locations:
     for snp in snp_locations:
         snp_list.append(int(snp.strip()))
-snp_locations.close()
 
-msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
 
-alignment = AlignIO.read(msa_file, "fasta")
+alignment = AlignIO.read(args.msa_file, "fasta")
 
-comparison_seq = open(msa_file).readline().replace('>', '').rstrip()
+ref_id = args.ref_id
+if ref_id is None:
+    ref_id = open(args.msa_file).readline().replace('>', '').rstrip()
 
-ref_sequence = get_sequence(alignment, comparison_seq)
+ref_sequence = get_sequence(alignment, ref_id)
 ref_coords = get_base_coordinates(ref_sequence)
-ref_position = get_ref_position_in_msa(alignment, comparison_seq)
+ref_position = get_ref_position_in_msa(alignment, ref_id)
 snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequence))
-print(snp_dict)
 
-primerFile = open('demo.txt', 'w')
 
 #take all kmers that survived all filters and ensure they exist in the target but not off target
 #post error if they are in the off target or if they have too likely to have snps affecting function
-for kmer in gc_calculated:
-    position_in_target = whole_fasta.seq.lower().find(kmer.lower())
-    position_in_off_target = query_jellyfish(args.off_target_kmer_db, kmer)
-    snp_check_output = snp_highlighter(kmer, position_in_target, args.kmer_size, snp_list)
-    if position_in_target != -1 and position_in_off_target == 0 and snp_check_output[0] <= args.accepted_snps:
-        print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with acceptable snps {snp_check_output[0]}", file = primerFile)
-    if position_in_off_target != 0:
-        print(f"{snp_check_output[1]} failed as it was in off target", file = primerFile)
-    if snp_check_output[0] > args.accepted_snps:
-        print(f"{snp_check_output[1]} was found at position: {position_in_target} but had too many snps: {snp_check_output[0]}", file = primerFile)
-
-
-primerFile.close()
+with open(args.results_file, "w") as file:
+    for kmer in gc_calculated:
+        position_in_target = whole_fasta.seq.lower().find(kmer.lower())
+        position_in_off_target = query_jellyfish(args.off_target_kmer_db, kmer)
+        snp_check_output = snp_highlighter(kmer, position_in_target, args.kmer_size, snp_list)
+        if position_in_target != -1 and position_in_off_target == 0 and snp_check_output[0] <= args.accepted_snps:
+            print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with acceptable snps {snp_check_output[0]}", file = file)
+        if position_in_off_target != 0:
+            print(f"{snp_check_output[1]} failed as it was in off target", file = file)
+        if snp_check_output[0] > args.accepted_snps:
+            print(f"{snp_check_output[1]} was found at position: {position_in_target} but had too many snps: {snp_check_output[0]}", file = file)
