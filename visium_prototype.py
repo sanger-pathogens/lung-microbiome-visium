@@ -11,16 +11,16 @@ from termcolor import colored
 import argparse
 
 
-def run_kmer_counter(kmer_length, fasta):
+def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
     """
     Run kmer-counter to return a table of kmers of specified length from the supplied fasta
     """
     cmd = f"kmer-counter --fasta --k {kmer_length} {fasta}"
-    output = subprocess.check_output(cmd.split())
+    output = subprocess.check_output(cmd.split(), encoding='utf-8')
     return output
 
 
-def jellyfish_gen(kmer_length, fasta):
+def jellyfish_gen(kmer_length: int, fasta: Path):
     """
     Run jellyfish to generate a file mer_counts.jf to allow retrieval of kmers of specified length from the supplied fasta
     """
@@ -28,13 +28,12 @@ def jellyfish_gen(kmer_length, fasta):
     subprocess.run(cmd.split(), capture_output=True, check=True)
 
 
-def generate_kmer_dict(cmd_output):
+def generate_kmer_dict(cmd_output: str) -> dict:
     """
     Convert kmer-counter output into dictionary
     """
     result = {}
     for line in cmd_output.splitlines():
-        line = line.decode("utf-8")
         (header, counts) = line.strip().split("\t")
         header = header[1:]
         kmers = dict(
@@ -44,12 +43,15 @@ def generate_kmer_dict(cmd_output):
     return result
 
 
-def get_kmers(d, returned_kmers):
-    # loop through dictionary of dictionarys and generate list of kmers for downstream processing
-    for key in d.copy().items():
+def get_kmers(kmer_dict: dict):
+    """
+    Return list of alternating seq_id and corresponding kmer dictionary from kmer dictionary
+    """
+    kmers = []
+    for key in kmer_dict.copy().items():
         for k in key:
-            returned_kmers.append(k)
-    return returned_kmers
+            kmers.append(k)
+    return kmers
 
 
 def pickle_gen(kmer_list, pickle_db_name):
