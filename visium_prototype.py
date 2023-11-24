@@ -48,9 +48,9 @@ def get_kmers(kmer_dict: dict):
     Return list of alternating seq_id and corresponding kmer dictionary from kmer dictionary
     """
     kmers = []
-    for key in kmer_dict.copy().items():
-        for k in key:
-            kmers.append(k)
+    for seq_id, kmer_dict_for_seq_id in kmer_dict.copy().items():
+        for kmer, count in kmer_dict_for_seq_id.items():
+            kmers.append(kmer)
     return kmers
 
 
@@ -242,7 +242,7 @@ if not Path(pickle_db_name).is_file():
     print(f"generating pickle db of kmers from {args.target_gene_file}")
     kmers = run_kmer_counter(args.kmer_size, args.target_gene_file)
     kmer_dict = generate_kmer_dict(kmers)
-    kmers_for_db = get_kmers(kmer_dict, [])
+    kmers_for_db = get_kmers(kmer_dict)
     print('writing pickle DB')
     pickle_gen(kmers_for_db, pickle_db_name)
 else:
