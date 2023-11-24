@@ -9,6 +9,7 @@ from collections import Counter
 import pickle
 from termcolor import colored
 import argparse
+import logging
 
 
 def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
@@ -55,16 +56,15 @@ def get_kmers(kmer_dict: dict):
 
 
 def pickle_gen(kmer_list, pickle_db_name):
-    # save a snapshot of the kmer_list as it is much quicker to regen from a pickle file
-    # also iterate through the keys in the kmer dictionary and remove those which have duplcates (i.e. not counted only once)
+    """
+    Save a snapshot of the kmer_list with the given pickle_db_name on disk
+    
+    It is much quicker to regenerate kmer_list from a pickle file.
+    """
     kmer_dict = dict(Counter(kmer_list))
-    single_count_kmer_db = {
-        kmer_str: count for kmer_str, count in kmer_dict.items() if count == 1
-    }
-    pickle_file = open(pickle_db_name, "wb")
-    pickle.dump(single_count_kmer_db, pickle_file)
-    pickle_file.close()
-    print(f"{pickle_db_name} was brined to perfection")
+    with open(pickle_db_name, "wb") as pickle_file:
+        pickle.dump(kmer_dict, pickle_file)
+    logging.info(f"{pickle_db_name} was brined to perfection")
 
 
 def retrieve_seq_by_count_from_pickle(pickle_db_name):
