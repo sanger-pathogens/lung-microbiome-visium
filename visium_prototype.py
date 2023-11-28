@@ -2,7 +2,7 @@
 
 from pathlib import Path
 import subprocess
-import Bio
+from Bio.Align import MultipleSeqAlignment
 from Bio import SeqIO, AlignIO
 from Bio.SeqUtils import gc_fraction
 import dna_jellyfish as jellyfish
