@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import subprocess
+import Bio
 from Bio import SeqIO, AlignIO
 from Bio.SeqUtils import gc_fraction
 import dna_jellyfish as jellyfish
@@ -161,15 +162,20 @@ def query_jellyfish(kmer_db: Path, kmer: str):
     mer.canonicalize()
     return qf[mer]
 
-def get_sequence(alignment, id):
-    # used to extract reference sequence from the MSA
+
+def get_sequence(alignment: Bio.Align.MultipleSeqAlignment, id: str) -> str:
+    """
+    Extract sequence by id from a MSA (multifasta)
+    """
     for seq in alignment:
         if seq.id == id:
             return seq.seq
 
 
-def get_base_coordinates(sequence):
-    # store positional coords in a list, don't increment position for gaps in the ref sequence
+def get_base_coordinates(sequence: str) -> list[int]:
+    """
+    Return coordinates of bases in sequence, ignoring gaps
+    """
     ref_positions_list = list()
     position = 0
     for base in sequence:
@@ -179,8 +185,10 @@ def get_base_coordinates(sequence):
     return ref_positions_list
 
 
-def get_ref_position_in_msa(sequence, ref_id):
-    # find what sequence is the ref sequence in the MSA
+def get_ref_position_in_msa(sequence: Bio.Align.MultipleSeqAlignment, ref_id: str) -> int:
+    """
+    Return the ordinal of the sequence with ref_id in the given multifasta
+    """
     i = 0
     for seq in sequence:
         if seq.id == ref_id:
@@ -188,8 +196,10 @@ def get_ref_position_in_msa(sequence, ref_id):
         i += 1
 
 
-def get_snps(alignment, ref_position_in_msa, msa_position, ref_position_list):
-    # scan the MSA and use string comparison to check how many SNPs there are across each base in the MSA
+def get_snps(alignment: Bio.Align.MultipleSeqAlignment, ref_position_in_msa: int, msa_position: int, ref_position_list: list) -> tuple[int, int]:
+    """
+    Check how many SNPs there are at a given position in the MSA
+    """
     sequences = alignment[:, msa_position]
     ref_base = sequences[ref_position_in_msa]
 
@@ -200,8 +210,11 @@ def get_snps(alignment, ref_position_in_msa, msa_position, ref_position_list):
         return ref_position, snp_count
 
 
-def generate_snp_dict(alignment, ref_position_in_msa, ref_position_list, sequence_length):
-    # generate snp dict {'ref_position':snp_count}
+def generate_snp_dict(alignment: Bio.Align.MultipleSeqAlignment, ref_position_in_msa: int, ref_position_list: list, sequence_length: int) -> dict[int, list[int]]:
+    """
+    Construct dictionary of SNP positions and counts for a given MSA
+    """
+    #TODO sequence_length can be deduced from alignment and ref_position_in_msa
     snp_dict = dict()
     for i in range(sequence_length):
        snps = get_snps(alignment, ref_position_in_msa, i, ref_position_list)
