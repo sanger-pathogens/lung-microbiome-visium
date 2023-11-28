@@ -163,7 +163,7 @@ def query_jellyfish(kmer_db: Path, kmer: str):
     return qf[mer]
 
 
-def get_sequence(alignment: Bio.Align.MultipleSeqAlignment, id: str) -> str:
+def get_sequence(alignment: MultipleSeqAlignment, id: str) -> str:
     """
     Extract sequence by id from a MSA (multifasta)
     """
@@ -185,7 +185,7 @@ def get_base_coordinates(sequence: str) -> list[int]:
     return ref_positions_list
 
 
-def get_ref_position_in_msa(sequence: Bio.Align.MultipleSeqAlignment, ref_id: str) -> int:
+def get_ref_position_in_msa(sequence: MultipleSeqAlignment, ref_id: str) -> int:
     """
     Return the ordinal of the sequence with ref_id in the given multifasta
     """
@@ -196,7 +196,7 @@ def get_ref_position_in_msa(sequence: Bio.Align.MultipleSeqAlignment, ref_id: st
         i += 1
 
 
-def get_snps(alignment: Bio.Align.MultipleSeqAlignment, ref_position_in_msa: int, msa_position: int, ref_position_list: list) -> tuple[int, int]:
+def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_position: int, ref_position_list: list) -> tuple[int, int]:
     """
     Check how many SNPs there are at a given position in the MSA
     """
@@ -210,7 +210,7 @@ def get_snps(alignment: Bio.Align.MultipleSeqAlignment, ref_position_in_msa: int
         return ref_position, snp_count
 
 
-def generate_snp_dict(alignment: Bio.Align.MultipleSeqAlignment, ref_position_in_msa: int, ref_position_list: list, sequence_length: int) -> dict[int, list[int]]:
+def generate_snp_dict(alignment: MultipleSeqAlignment, ref_position_in_msa: int, ref_position_list: list, sequence_length: int) -> dict[int, list[int]]:
     """
     Construct dictionary of SNP positions and counts for a given MSA
     """
