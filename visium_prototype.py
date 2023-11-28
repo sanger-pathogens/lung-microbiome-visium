@@ -196,7 +196,7 @@ def get_ref_position_in_msa(sequence: MultipleSeqAlignment, ref_id: str) -> int:
         i += 1
 
 
-def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_position: int, ref_position_list: list) -> tuple[int, int]:
+def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_position: int, ref_position_list: list) -> tuple[str, int]:
     """
     Check how many SNPs there are at a given position in the MSA
     """
@@ -210,7 +210,7 @@ def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_posi
         return ref_position, snp_count
 
 
-def generate_snp_dict(alignment: MultipleSeqAlignment, ref_position_in_msa: int, ref_position_list: list, sequence_length: int) -> dict[int, list[int]]:
+def generate_snp_dict(alignment: MultipleSeqAlignment, ref_position_in_msa: int, ref_position_list: list, sequence_length: int) -> dict[str, list[int]]:
     """
     Construct dictionary of SNP positions and counts for a given MSA
     """
