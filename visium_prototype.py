@@ -4,11 +4,16 @@ from pathlib import Path
 import subprocess
 from Bio import SeqIO, AlignIO
 from Bio.SeqUtils import gc_fraction
+from Bio.Seq import Seq
 import dna_jellyfish as jellyfish
 from collections import Counter
 import pickle
 from termcolor import colored
 import argparse
+from itertools import repeat
+import istarmap
+from multiprocessing import Pool
+from tqdm import tqdm
 
 def run_kmer_counter(kmer_length, fasta):
     #use kmer counter to return a table of kmers of specified length from supplied fasta
@@ -121,13 +126,18 @@ def snp_highlighter(kmer, primer_start, primer_size, snp_list):
     coloured_kmer = insert_character_for_colour(kmer, position_list)
     return snp_count, coloured_kmer
 
+def reverse_compliment_kmer(kmer):
+    complement = Seq(kmer).reverse_complement()
+    return str(complement)
+
 def query_jellyfish(kmer_db, kmer):
     #Simple query function for off target jellyfish DB searches the jelly DB for a match for the primer either returns a 0 if it isn't present (no match)
     #or a count based on how many matches there are.
-    qf = jellyfish.QueryMerFile(kmer_db)
+    qf = jellyfish.QueryMerFile(str(kmer_db))
     mer = jellyfish.MerDNA(kmer)
     mer.canonicalize()
-    return qf[mer]
+    if qf[mer] != 0:
+        return [kmer_db.stem, qf[mer]]
 
 def get_sequence(alignment, id):
     # used to extract reference sequence from the MSA
@@ -206,8 +216,13 @@ parser.add_argument("--accepted_snps", default = 5, help = "Number of SNP's allo
 default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
 parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
 parser.add_argument("--ref_id", help = "Reference ID in MSA file")
-parser.add_argument("--results_file", default = "results.txt", help = "File to output results")
+parser.add_argument("--db_path", default = "/lustre/scratch127/pam/others/jellyfish_db/results/", help = "Path to database created with jelly generator")
+parser.add_argument("--threads", default = 16, help = "How many parallel processes to use to query jellyfish databases")
+parser.add_argument("--log_file", default = "run.log", help = "File to output kmer comparison log")
+parser.add_argument("--results_file", default = "kmer_results.txt", help = "File to output results")
 args = parser.parse_args()
+
+jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
 
 pickle_db_name = Path(args.target_gene_file).with_suffix(".pickle")
 
@@ -250,14 +265,31 @@ snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequen
 
 #take all kmers that survived all filters and ensure they exist in the target but not off target
 #post error if they are in the off target or if they have too likely to have snps affecting function
-with open(args.results_file, "w") as file:
-    for kmer in gc_calculated:
+with open(args.log_file, "w") as file:
+    print(f"{len(gc_calculated)} kmers to compare")
+
+    for count, kmer in enumerate(gc_calculated):
         position_in_target = whole_fasta.seq.lower().find(kmer.lower())
-        position_in_off_target = query_jellyfish(args.off_target_kmer_db, kmer)
+        if position_in_target == -1:
+            kmer = reverse_compliment_kmer(kmer)
+            position_in_target = whole_fasta.seq.lower().find(kmer.lower())
+
+        print(f"starting comparison on {kmer} {count}/{len(gc_calculated)}")
+        position_in_off_target = []
+        with Pool(args.threads) as pool:
+            for result in tqdm(pool.istarmap(query_jellyfish, zip(jelly_db_files, repeat(kmer))), total=len(jelly_db_files)):
+                position_in_off_target.append(result)
+        remove_none = [i for i in position_in_off_target if i]
+
         snp_check_output = snp_highlighter(kmer, position_in_target, args.kmer_size, snp_list)
-        if position_in_target != -1 and position_in_off_target == 0 and snp_check_output[0] <= args.accepted_snps:
-            print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with acceptable snps {snp_check_output[0]}", file = file)
-        if position_in_off_target != 0:
-            print(f"{snp_check_output[1]} failed as it was in off target", file = file)
-        if snp_check_output[0] > args.accepted_snps:
-            print(f"{snp_check_output[1]} was found at position: {position_in_target} but had too many snps: {snp_check_output[0]}", file = file)
+        if position_in_target != -1 and not remove_none and snp_check_output[0] <= args.accepted_snps:
+            print(f"{snp_check_output[1]} was found in target at position: {position_in_target} with acceptable snps {snp_check_output[0]} : {count}", file = file)
+            print(kmer, file = open(args.results_file, 'a'))
+        elif remove_none:
+            print(f"{snp_check_output[1]} failed as it was in off target {remove_none} : {count}", file = file)
+        elif snp_check_output[0] > args.accepted_snps:
+            print(f"{snp_check_output[1]} was found at position: {position_in_target} but had too many snps: {snp_check_output[0]} : {count}", file = file)
+        elif position_in_target == -1:
+            print(f"{kmer} not in target : {count}", file = file)
+        else:
+            print(f"{kmer} cannot be placed please email path-help@sanger.ac.uk with this error", file = file)
