@@ -251,16 +251,16 @@ with open(args.snp_file, "r") as snp_locations:
         snp_list.append(int(snp.strip()))
 
 
-#alignment = AlignIO.read(args.msa_file, "fasta")
-#
-#ref_id = args.ref_id
-#if ref_id is None:
-#    ref_id = open(args.msa_file).readline().replace('>', '').rstrip()
-#
-#ref_sequence = get_sequence(alignment, ref_id)
-#ref_coords = get_base_coordinates(ref_sequence)
-#ref_position = get_ref_position_in_msa(alignment, ref_id)
-#snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequence))
+alignment = AlignIO.read(args.msa_file, "fasta")
+
+ref_id = args.ref_id
+if ref_id is None:
+    ref_id = open(args.msa_file).readline().replace('>', '').rstrip()
+
+ref_sequence = get_sequence(alignment, ref_id)
+ref_coords = get_base_coordinates(ref_sequence)
+ref_position = get_ref_position_in_msa(alignment, ref_id)
+snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequence))
 
 
 #take all kmers that survived all filters and ensure they exist in the target but not off target
