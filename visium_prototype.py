@@ -126,7 +126,7 @@ def snp_highlighter(kmer, primer_start, primer_size, snp_list):
     coloured_kmer = insert_character_for_colour(kmer, position_list)
     return snp_count, coloured_kmer
 
-def reverse_compliment_kmer(kmer):
+def reverse_complement_kmer(kmer):
     complement = Seq(kmer).reverse_complement()
     return str(complement)
 
