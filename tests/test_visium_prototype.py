@@ -21,6 +21,26 @@ def test_pickle(tmp_path):
         pickle.dump({'AT': 1, 'CA': 2, 'GC': 1, 'AG': 1, 'GT': 1}, f)
     return pickle_db
 
+@pytest.fixture
+def test_multifasta(tmp_path):
+    fasta = tmp_path / "multi_test.fa"
+    fasta.write_text(
+        ">ref\n"
+        "ATGC----ATGC\n"
+        ">test1\n"
+        "ATTC--ATGC--\n"
+        ">test2\n"
+        "ATGCATTCATGC\n"
+    )
+    return fasta
+
+@pytest.fixture
+def test_msa(test_multifasta):
+    return AlignIO.read(test_multifasta, "fasta")
+
+@pytest.fixture
+def test_ref_position_list():
+    return ['1', '2', '3', '4', '4', '4', '4', '4', '5', '6', '7', '8']
 
 def test_run_kmer_counter(test_fasta):
     output = run_kmer_counter(2, test_fasta)
@@ -151,3 +171,42 @@ def test_insert_character_for_colour(monkeypatch: pytest.MonkeyPatch, test_isatt
 
     # Assert
     assert output == expected
+
+
+def test_get_sequence(test_msa):
+    output = get_sequence(alignment=test_msa, id="ref")
+    assert output == "ATGC----ATGC"
+
+def test_get_base_coordinates():
+    seq = "ATGC"
+    output = get_base_coordinates(seq)
+    assert output == ['1', '2', '3', '4']
+    seq = "AT--GC"
+    output = get_base_coordinates(seq)
+    assert output == ['1', '2', '2', '2', '3', '4']
+    # Edge cases
+    seq = "--"
+    output = get_base_coordinates(seq)
+    assert output == ['0', '0']
+    seq = ""
+    output = get_base_coordinates(seq)
+    assert output == []
+
+def test_get_ref_position_in_msa(test_msa):
+    output = get_ref_position_in_msa(test_msa, "ref")
+    assert output == 0
+
+def test_get_snps(test_msa, test_ref_position_list):
+    output = get_snps(test_msa, ref_position_in_msa=0, msa_position=0, ref_position_list=test_ref_position_list)
+    assert output == None
+    output = get_snps(test_msa, ref_position_in_msa=0, msa_position=1, ref_position_list=test_ref_position_list)
+    assert output == None
+    output = get_snps(test_msa, ref_position_in_msa=0, msa_position=2, ref_position_list=test_ref_position_list)
+    assert output == ('3', 1)
+    output = get_snps(test_msa, ref_position_in_msa=0, msa_position=5, ref_position_list=test_ref_position_list)
+    assert output == ('4', 1)
+
+def test_generate_snp_dict(test_msa, test_ref_position_list):
+    output = generate_snp_dict(test_msa, ref_position_in_msa=0, ref_position_list=test_ref_position_list, sequence_length=12)
+    #TODO Note that there is ambiguity in position 4 here as it could refer to the 4th position in the reference (constant C) or any subsequent position in the gap which are also classified under the 4th position as per get_base_coordinates() behaviour.
+    assert output == {'3': [1], '4': [1, 1, 2, 2], '5': [1], '6': [1], '7': [1], '8': [1]}
