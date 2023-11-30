@@ -246,20 +246,6 @@ def generate_snp_dict(alignment: MultipleSeqAlignment, ref_position_in_msa: int,
     return snp_dict
 
 if __name__ == "__main__":
-    logfile = Path(".") / "vissywissy.log"
-    fh = logging.FileHandler(logfile, mode="w")
-    fh.setLevel(logging.DEBUG)
-    sh = logging.StreamHandler()
-    sh.setLevel(logging.WARNING)
-
-    logging.basicConfig(
-        level=logging.DEBUG,
-        format="%(asctime)s - %(levelname)s - %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-        handlers=[fh, sh],
-    )
-
-
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--target_gene_file", default = "MAB_genes.fa", help = "A file containing a set of target genes in multi fasta format.")
     parser.add_argument("--on_target_genome_file", default = "M_ab.fa", help = "A reference genome for your target organism to verify position of target gene.")
@@ -279,6 +265,19 @@ if __name__ == "__main__":
     parser.add_argument("--log_file", default = "run.log", help = "File to output kmer comparison log")
     parser.add_argument("--results_file", default = "kmer_results.txt", help = "File to output results")
     args = parser.parse_args()
+
+    logfile = Path(".") / args.log_file
+    fh = logging.FileHandler(logfile, mode="w")
+    fh.setLevel(logging.DEBUG)
+    sh = logging.StreamHandler()
+    sh.setLevel(logging.WARNING)
+
+    logging.basicConfig(
+        level=logging.DEBUG,
+        format="%(asctime)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+        handlers=[fh, sh],
+    )
     
     jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
     
