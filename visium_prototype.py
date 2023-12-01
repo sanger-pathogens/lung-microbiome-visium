@@ -329,7 +329,7 @@ if __name__ == "__main__":
         for count, kmer in enumerate(gc_calculated, 1):
             position_in_target = whole_fasta.seq.lower().find(kmer.lower())
             if position_in_target == -1:
-                kmer = reverse_compliment_kmer(kmer)
+                kmer = reverse_complement_kmer(kmer)
                 position_in_target = whole_fasta.seq.lower().find(kmer.lower())
     
             print(f"starting comparison on {kmer} {count}/{len(gc_calculated)}")
