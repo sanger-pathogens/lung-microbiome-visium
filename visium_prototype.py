@@ -294,7 +294,7 @@ if __name__ == "__main__":
         print('writing pickle DB')
         pickle_gen(kmers_for_db, pickle_db_name)
     else:
-        print(f"using pre-generated pickle file {pickle_db_name}")
+        print(f"using pre-generated pickle file containing db of kmers {pickle_db_name}")
     #run each of the filters in turn
     unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name, 1)
     print(f"selecting kmers that have base {args.base} in position {args.position} with gc between {args.gc_min} and {args.gc_max}")
