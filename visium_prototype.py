@@ -314,6 +314,7 @@ if __name__ == "__main__":
     if ref_id is None:
         ref_id = open(args.msa_file).readline().replace('>', '').rstrip()
     
+    ### APPLY K-MER FILTERS
     ref_sequence = get_sequence(alignment, ref_id)
     ref_coords = get_base_coordinates(ref_sequence)
     ref_position = get_ref_position_in_msa(alignment, ref_id)
