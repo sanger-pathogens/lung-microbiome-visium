@@ -152,7 +152,7 @@ def insert_character_for_colour(kmer: str, position_list: list, red_zone: tuple[
             kmer_build.append(letter)
     return "".join(kmer_build)
 
-def reverse_compliment_kmer(kmer):
+def reverse_complement_kmer(kmer):
     complement = Seq(kmer).reverse_complement()
     return str(complement)
 
