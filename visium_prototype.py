@@ -278,7 +278,7 @@ if __name__ == "__main__":
         datefmt="%Y-%m-%d %H:%M:%S",
         handlers=[fh, sh],
     )
-    
+    ### INPUT PARSING
     jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
     
     pickle_db_name = Path(args.target_gene_file).with_suffix(".pickle")
