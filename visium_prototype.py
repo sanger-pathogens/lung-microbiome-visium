@@ -5,12 +5,17 @@ import subprocess
 from Bio.Align import MultipleSeqAlignment
 from Bio import SeqIO, AlignIO
 from Bio.SeqUtils import gc_fraction
+from Bio.Seq import Seq
 import dna_jellyfish as jellyfish
 from collections import Counter
 import pickle
 from termcolor import colored
 import argparse
 import logging
+from itertools import repeat
+import istarmap
+from multiprocessing import Pool
+from tqdm import tqdm
 
 
 def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
@@ -107,7 +112,6 @@ def gc_cutoffs(kmers: list, position: int, gc_min: int, gc_max: int) -> list:
     for kmer in kmers:
         first_half = gc_fraction(kmer[:position])
         second_half = gc_fraction(kmer[position + 1 :])
-        print(first_half, second_half)
         if gc_min <= (first_half * 100) <= gc_max and gc_min <= (second_half * 100) <= gc_max:
             returned_kmers.append(kmer)
     return returned_kmers
@@ -148,6 +152,9 @@ def insert_character_for_colour(kmer: str, position_list: list, red_zone: tuple[
             kmer_build.append(letter)
     return "".join(kmer_build)
 
+def reverse_complement_kmer(kmer):
+    complement = Seq(kmer).reverse_complement()
+    return str(complement)
 
 def query_jellyfish(kmer_db: Path, kmer: str):
     """
@@ -157,10 +164,11 @@ def query_jellyfish(kmer_db: Path, kmer: str):
     :param kmer: sequence to search for in the given kmer_db
     :returns: number of times kmer was found in kmer_db (0 = not found)
     """
-    qf = jellyfish.QueryMerFile(kmer_db)
+    qf = jellyfish.QueryMerFile(str(kmer_db))
     mer = jellyfish.MerDNA(kmer)
     mer.canonicalize()
-    return qf[mer]
+    if qf[mer] != 0:
+        return [kmer_db.stem, qf[mer]]
 
 
 def get_sequence(alignment: MultipleSeqAlignment, id: str) -> str:
@@ -252,13 +260,31 @@ if __name__ == "__main__":
     default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
     parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
     parser.add_argument("--ref_id", help = "Reference ID in MSA file")
-    parser.add_argument("--results_file", default = "results.txt", help = "File to output results")
+    parser.add_argument("--db_path", default = "/lustre/scratch127/pam/others/jellyfish_db/results/", help = "Path to database created with jelly generator")
+    parser.add_argument("--threads", default = 16, help = "How many parallel processes to use to query jellyfish databases")
+    parser.add_argument("--log_file", default = "run.log", help = "File to output kmer comparison log")
+    parser.add_argument("--results_file", default = "kmer_results.txt", help = "File to output results")
     args = parser.parse_args()
 
+    logfile = Path(".") / args.log_file
+    fh = logging.FileHandler(logfile, mode="w")
+    fh.setLevel(logging.DEBUG)
+    sh = logging.StreamHandler()
+    sh.setLevel(logging.WARNING)
+
+    logging.basicConfig(
+        level=logging.DEBUG,
+        format="%(asctime)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+        handlers=[fh, sh],
+    )
+    ### INPUT PARSING
+    jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
+    
     pickle_db_name = Path(args.target_gene_file).with_suffix(".pickle")
-
+    
     whole_fasta = SeqIO.read(args.on_target_genome_file, "fasta")
-
+    
     #If pickle file path exists use it if not make a new one! Name is based off of input file name without extension + .pickle
     if not Path(pickle_db_name).is_file():
         print(f"generating pickle db of kmers from {args.target_gene_file}")
@@ -268,56 +294,72 @@ if __name__ == "__main__":
         print('writing pickle DB')
         pickle_gen(kmers_for_db, pickle_db_name)
     else:
-        print(f"using pre-generated pickle file {pickle_db_name}")
+        print(f"using pre-generated pickle file containing db of kmers {pickle_db_name}")
     #run each of the filters in turn
-    unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name)
+    unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name, 1)
     print(f"selecting kmers that have base {args.base} in position {args.position} with gc between {args.gc_min} and {args.gc_max}")
     target_base_kmers = base_position_cutoff(unique_kmer, args.position, args.base)
     gc_calculated = gc_cutoffs(target_base_kmers, args.position, args.gc_min, args.gc_max)
-
-
+    
+    
     snp_list = []
     with open(args.snp_file, "r") as snp_locations:
         for snp in snp_locations:
             snp_list.append(int(snp.strip()))
-
-
+    
+    
     alignment = AlignIO.read(args.msa_file, "fasta")
-
+    
     ref_id = args.ref_id
     if ref_id is None:
         ref_id = open(args.msa_file).readline().replace('>', '').rstrip()
-
+    
+    ### APPLY K-MER FILTERS
     ref_sequence = get_sequence(alignment, ref_id)
     ref_coords = get_base_coordinates(ref_sequence)
     ref_position = get_ref_position_in_msa(alignment, ref_id)
     snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequence))
-
-
+    
+    
     #take all kmers that survived all filters and ensure they exist in the target but not off target
     #post error if they are in the off target or if they have too likely to have snps affecting function
     primer_candidates = set()
-    for kmer in gc_calculated:
-        position_in_target = whole_fasta.seq.lower().find(kmer.lower())
-        position_in_off_target = query_jellyfish(args.off_target_kmer_db, kmer)
-        snp_positions_in_primer = get_snp_positions_in_primer(position_in_target, snp_list)
-        num_snps_in_primer = len(snp_positions_in_primer)
-        coloured_kmer = insert_character_for_colour(kmer, snp_positions_in_primer, red_zone=(21, 28))  # TODO red_zone should be provided as script param
+    with open(args.log_file, "w") as file:
+        print(f"{len(gc_calculated)} kmers to compare")
+    
+        for count, kmer in enumerate(gc_calculated, 1):
+            position_in_target = whole_fasta.seq.lower().find(kmer.lower())
+            if position_in_target == -1:
+                kmer = reverse_complement_kmer(kmer)
+                position_in_target = whole_fasta.seq.lower().find(kmer.lower())
+    
+            print(f"starting comparison on {kmer} {count}/{len(gc_calculated)}")
+            position_in_off_target = []
+            with Pool(args.threads) as pool:
+                for result in tqdm(pool.istarmap(query_jellyfish, zip(jelly_db_files, repeat(kmer))), total=len(jelly_db_files)):
+                    position_in_off_target.append(result)
+            remove_none = [i for i in position_in_off_target if i]
 
-        if position_in_target != -1:
-            logging.info(f"kmer was not found in on-target seqeunces: {coloured_kmer}")
-            continue
-        if position_in_off_target != 0:
-            logging.info(f"kmer was found in off-target seqeunces: {coloured_kmer}")
-            continue
-        if num_snps_in_primer <= args.accepted_snps:
-            logging.info(f"kmer with acceptable number of snps found at {position_in_target}: {coloured_kmer}")
-            # TODO Currently, acceptable kmers are those with fewer than x snps in general, but there are zones of acceptability.
-            # Need to move away from visual assessment based on colour.
-            primer_candidates.add(kmer)
-        else:
-            logging.info(f"kmer with unacceptable number of snps found at {position_in_target}: {coloured_kmer}")
+            primer_range = [position_in_target, position_in_target + args.kmer_size]
+    
+            snp_check_output = get_snp_positions_in_primer(primer_range, snp_list)
 
+            if position_in_target == -1:
+                logging.info(f"{count} kmer was not found in on-target seqeunces: {kmer}")
+                continue      
+            elif remove_none:
+                logging.info(f"{count} failed as it was in off target {remove_none} : {kmer}")
+                continue
+            elif len(snp_check_output) <= args.accepted_snps:
+                logging.info(f"kmer with acceptable number of snps found at {position_in_target}: {kmer}")
+                # TODO Currently, acceptable kmers are those with fewer than x snps in general, but there are zones of acceptability.
+                # Need to move away from visual assessment based on colour.
+                primer_candidates.add(kmer)            
+            else:
+                logging.info(f"cannot be placed please email path-help@sanger.ac.uk with this error {kmer}")
+
+                
     with open(args.results_file, "w") as f:
         logging.info(f"Writing primer candidates to file: {args.results_file}")
         f.writelines(f"{kmer}\n" for kmer in primer_candidates)
+
