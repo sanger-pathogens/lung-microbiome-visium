@@ -132,6 +132,11 @@ def test_gc_cutoffs():
     assert output == []
     output = gc_cutoffs(kmers, position = 4, gc_min = 0, gc_max = 99)
     assert output == []
+    output = gc_cutoffs(kmers, position = 4, gc_min = 0, gc_max = 100, offset = 2)
+    assert output == ['GGGGTAAAA']
+    kmers = ['GGGATAGAA']
+    output = gc_cutoffs(kmers, position = 4, gc_min = 50, gc_max = 50, offset = 2)
+    assert output == ['GGGATAGAA']
 
 def test_get_snp_positions_in_primer():
     primer_range = (1, 5)
