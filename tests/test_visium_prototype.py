@@ -176,3 +176,8 @@ def test_generate_snp_dict(test_msa, test_ref_position_list):
     output = generate_snp_dict(test_msa, ref_position_in_msa=0, ref_position_list=test_ref_position_list, sequence_length=12)
     #TODO Note that there is ambiguity in position 4 here as it could refer to the 4th position in the reference (constant C) or any subsequent position in the gap which are also classified under the 4th position as per get_base_coordinates() behaviour.
     assert output == {'3': [1], '4': [1, 1, 2, 2], '5': [1], '6': [1], '7': [1], '8': [1]}
+
+def test_reverse_complement_kmer():
+    kmer = "ATGC"
+    output = reverse_complement_kmer(kmer)
+    assert output == "GCAT"

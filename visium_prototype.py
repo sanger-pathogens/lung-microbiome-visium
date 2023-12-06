@@ -121,7 +121,10 @@ def get_snp_positions_in_primer(primer_range: tuple[int, int], snp_list: list) -
             snp_positions.add(snp - primer_range[0])
     return snp_positions
 
-def reverse_complement_kmer(kmer):
+def reverse_complement_kmer(kmer: str) -> str:
+    """
+    Return the reverse complement of the given kmer
+    """
     complement = Seq(kmer).reverse_complement()
     return str(complement)
 
