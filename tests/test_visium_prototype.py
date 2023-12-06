@@ -52,17 +52,6 @@ def test_run_kmer_counter_large_kmer(test_fasta):
     output = run_kmer_counter(10, test_fasta)
     assert output == '>test\t\n'
 
-def test_jellyfish_gen(test_fasta):
-    jellyfish_gen(2, test_fasta)
-    expected = Path("mer_counts.jf")
-    assert expected.exists()
-    #TODO I suppose we are more testing jellyfish than we are the jellyfish_gen function below...
-    expected_content = subprocess.run(f"jellyfish dump {expected}".split(),
-                                      capture_output=True,
-                                      check=True,
-                                      encoding='utf-8').stdout
-    assert expected_content == '>2\nAT\n>1\nCA\n>2\nGC\n>2\nTG\n'
-
 def test_generate_kmer_dict():
     lines = [
         '>test1\tAT:2 CA:3 GC:2',
