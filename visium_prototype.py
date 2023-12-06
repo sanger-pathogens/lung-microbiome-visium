@@ -291,7 +291,7 @@ if __name__ == "__main__":
     unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name, 1)
     print(f"selecting kmers that have base {args.base} in position {args.position} with gc between {args.gc_min} and {args.gc_max}")
     target_base_kmers = base_position_cutoff(unique_kmer, args.position, args.base)
-    gc_calculated = gc_cutoffs(target_base_kmers, args.position, args.gc_min, args.gc_max)
+    gc_calculated = gc_cutoffs(target_base_kmers, args.position, gc_min=args.gc_min, gc_max=args.gc_max)
     
     
     snp_list = []
