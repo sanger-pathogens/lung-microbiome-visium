@@ -26,14 +26,6 @@ def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
     return output
 
 
-def jellyfish_gen(kmer_length: int, fasta: Path):
-    """
-    Run jellyfish to generate a file mer_counts.jf to allow retrieval of kmers of specified length from the supplied fasta
-    """
-    cmd = f"jellyfish count -m {kmer_length} -s 100M -t 1 {fasta}"
-    subprocess.run(cmd.split(), capture_output=True, check=True)
-
-
 def generate_kmer_dict(cmd_output: str) -> dict:
     """
     Convert kmer-counter output into dictionary
