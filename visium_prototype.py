@@ -238,122 +238,120 @@ def generate_snp_dict(alignment: MultipleSeqAlignment, ref_position_in_msa: int,
     return snp_dict
 
 if __name__ == "__main__":
-    kmers = ['GGGATAGAA']
-    print(gc_cutoffs(kmers, position = 4, gc_min = 50, gc_max = 50, offset = 2))
-    # parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    # parser.add_argument("--target_gene_file", default = "MAB_genes.fa", help = "A file containing a set of target genes in multi fasta format.")
-    # parser.add_argument("--on_target_genome_file", default = "M_ab.fa", help = "A reference genome for your target organism to verify position of target gene.")
-    # parser.add_argument("--off_target_kmer_db", default = "mer_counts.jf", help = "A jellyfish kmer DB file containing off target references to check against.")
-    # parser.add_argument("--kmer_size", default = 50, help = "Specified length of kmer (default = 50)")
-    # parser.add_argument("--position", default = 24, help = "Position for targeted base (usually the halfway point of the probe)")
-    # parser.add_argument("--base", default = "T", help = "Base used as target in chosen position in probe")
-    # parser.add_argument("--gc_min", default = 44, help = "Minimum allowed GC %% on either side of the chosen base")
-    # parser.add_argument("--gc_max", default = 72, help = "Maximum allowed GC %% on either side of the chosen base")
-    # parser.add_argument("--snp_file", default = "./MAB_5perc", help = "File containing SNP locations in provided MSA (soon to be removed)")
-    # parser.add_argument("--accepted_snps", default = 5, help = "Number of SNP's allowed on either side of the chosen base")
-    # default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
-    # parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
-    # parser.add_argument("--ref_id", help = "Reference ID in MSA file")
-    # parser.add_argument("--db_path", default = "/lustre/scratch127/pam/others/jellyfish_db/results/", help = "Path to database created with jelly generator")
-    # parser.add_argument("--threads", default = 16, help = "How many parallel processes to use to query jellyfish databases")
-    # parser.add_argument("--log_file", default = "run.log", help = "File to output kmer comparison log")
-    # parser.add_argument("--results_file", default = "kmer_results.txt", help = "File to output results")
-    # args = parser.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument("--target_gene_file", default = "MAB_genes.fa", help = "A file containing a set of target genes in multi fasta format.")
+    parser.add_argument("--on_target_genome_file", default = "M_ab.fa", help = "A reference genome for your target organism to verify position of target gene.")
+    parser.add_argument("--off_target_kmer_db", default = "mer_counts.jf", help = "A jellyfish kmer DB file containing off target references to check against.")
+    parser.add_argument("--kmer_size", default = 50, help = "Specified length of kmer (default = 50)")
+    parser.add_argument("--position", default = 24, help = "Position for targeted base (usually the halfway point of the probe)")
+    parser.add_argument("--base", default = "T", help = "Base used as target in chosen position in probe")
+    parser.add_argument("--gc_min", default = 44, help = "Minimum allowed GC %% on either side of the chosen base")
+    parser.add_argument("--gc_max", default = 72, help = "Maximum allowed GC %% on either side of the chosen base")
+    parser.add_argument("--snp_file", default = "./MAB_5perc", help = "File containing SNP locations in provided MSA (soon to be removed)")
+    parser.add_argument("--accepted_snps", default = 5, help = "Number of SNP's allowed on either side of the chosen base")
+    default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
+    parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
+    parser.add_argument("--ref_id", help = "Reference ID in MSA file")
+    parser.add_argument("--db_path", default = "/lustre/scratch127/pam/others/jellyfish_db/results/", help = "Path to database created with jelly generator")
+    parser.add_argument("--threads", default = 16, help = "How many parallel processes to use to query jellyfish databases")
+    parser.add_argument("--log_file", default = "run.log", help = "File to output kmer comparison log")
+    parser.add_argument("--results_file", default = "kmer_results.txt", help = "File to output results")
+    args = parser.parse_args()
 
-    # logfile = Path(".") / args.log_file
-    # fh = logging.FileHandler(logfile, mode="w")
-    # fh.setLevel(logging.DEBUG)
-    # sh = logging.StreamHandler()
-    # sh.setLevel(logging.WARNING)
+    logfile = Path(".") / args.log_file
+    fh = logging.FileHandler(logfile, mode="w")
+    fh.setLevel(logging.DEBUG)
+    sh = logging.StreamHandler()
+    sh.setLevel(logging.WARNING)
 
-    # logging.basicConfig(
-    #     level=logging.DEBUG,
-    #     format="%(asctime)s - %(levelname)s - %(message)s",
-    #     datefmt="%Y-%m-%d %H:%M:%S",
-    #     handlers=[fh, sh],
-    # )
-    # ### INPUT PARSING
-    # jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
+    logging.basicConfig(
+        level=logging.DEBUG,
+        format="%(asctime)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+        handlers=[fh, sh],
+    )
+    ### INPUT PARSING
+    jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
     
-    # pickle_db_name = Path(args.target_gene_file).with_suffix(".pickle")
+    pickle_db_name = Path(args.target_gene_file).with_suffix(".pickle")
     
-    # whole_fasta = SeqIO.read(args.on_target_genome_file, "fasta")
+    whole_fasta = SeqIO.read(args.on_target_genome_file, "fasta")
     
-    # #If pickle file path exists use it if not make a new one! Name is based off of input file name without extension + .pickle
-    # if not Path(pickle_db_name).is_file():
-    #     print(f"generating pickle db of kmers from {args.target_gene_file}")
-    #     kmers = run_kmer_counter(args.kmer_size, args.target_gene_file)
-    #     kmer_dict = generate_kmer_dict(kmers)
-    #     kmers_for_db = get_kmers(kmer_dict)
-    #     print('writing pickle DB')
-    #     pickle_gen(kmers_for_db, pickle_db_name)
-    # else:
-    #     print(f"using pre-generated pickle file containing db of kmers {pickle_db_name}")
-    # #run each of the filters in turn
-    # unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name, 1)
-    # print(f"selecting kmers that have base {args.base} in position {args.position} with gc between {args.gc_min} and {args.gc_max}")
-    # target_base_kmers = base_position_cutoff(unique_kmer, args.position, args.base)
-    # gc_calculated = gc_cutoffs(target_base_kmers, args.position, args.gc_min, args.gc_max)
-    
-    
-    # snp_list = []
-    # with open(args.snp_file, "r") as snp_locations:
-    #     for snp in snp_locations:
-    #         snp_list.append(int(snp.strip()))
+    #If pickle file path exists use it if not make a new one! Name is based off of input file name without extension + .pickle
+    if not Path(pickle_db_name).is_file():
+        print(f"generating pickle db of kmers from {args.target_gene_file}")
+        kmers = run_kmer_counter(args.kmer_size, args.target_gene_file)
+        kmer_dict = generate_kmer_dict(kmers)
+        kmers_for_db = get_kmers(kmer_dict)
+        print('writing pickle DB')
+        pickle_gen(kmers_for_db, pickle_db_name)
+    else:
+        print(f"using pre-generated pickle file containing db of kmers {pickle_db_name}")
+    #run each of the filters in turn
+    unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name, 1)
+    print(f"selecting kmers that have base {args.base} in position {args.position} with gc between {args.gc_min} and {args.gc_max}")
+    target_base_kmers = base_position_cutoff(unique_kmer, args.position, args.base)
+    gc_calculated = gc_cutoffs(target_base_kmers, args.position, args.gc_min, args.gc_max)
     
     
-    # alignment = AlignIO.read(args.msa_file, "fasta")
-    
-    # ref_id = args.ref_id
-    # if ref_id is None:
-    #     ref_id = open(args.msa_file).readline().replace('>', '').rstrip()
-    
-    # ### APPLY K-MER FILTERS
-    # ref_sequence = get_sequence(alignment, ref_id)
-    # ref_coords = get_base_coordinates(ref_sequence)
-    # ref_position = get_ref_position_in_msa(alignment, ref_id)
-    # snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequence))
+    snp_list = []
+    with open(args.snp_file, "r") as snp_locations:
+        for snp in snp_locations:
+            snp_list.append(int(snp.strip()))
     
     
-    # #take all kmers that survived all filters and ensure they exist in the target but not off target
-    # #post error if they are in the off target or if they have too likely to have snps affecting function
-    # primer_candidates = set()
-    # with open(args.log_file, "w") as file:
-    #     print(f"{len(gc_calculated)} kmers to compare")
+    alignment = AlignIO.read(args.msa_file, "fasta")
     
-    #     for count, kmer in enumerate(gc_calculated, 1):
-    #         position_in_target = whole_fasta.seq.lower().find(kmer.lower())
-    #         if position_in_target == -1:
-    #             kmer = reverse_complement_kmer(kmer)
-    #             position_in_target = whole_fasta.seq.lower().find(kmer.lower())
+    ref_id = args.ref_id
+    if ref_id is None:
+        ref_id = open(args.msa_file).readline().replace('>', '').rstrip()
     
-    #         print(f"starting comparison on {kmer} {count}/{len(gc_calculated)}")
-    #         position_in_off_target = []
-    #         with Pool(args.threads) as pool:
-    #             for result in tqdm(pool.istarmap(query_jellyfish, zip(jelly_db_files, repeat(kmer))), total=len(jelly_db_files)):
-    #                 position_in_off_target.append(result)
-    #         remove_none = [i for i in position_in_off_target if i]
+    ### APPLY K-MER FILTERS
+    ref_sequence = get_sequence(alignment, ref_id)
+    ref_coords = get_base_coordinates(ref_sequence)
+    ref_position = get_ref_position_in_msa(alignment, ref_id)
+    snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequence))
+    
+    
+    #take all kmers that survived all filters and ensure they exist in the target but not off target
+    #post error if they are in the off target or if they have too likely to have snps affecting function
+    primer_candidates = set()
+    with open(args.log_file, "w") as file:
+        print(f"{len(gc_calculated)} kmers to compare")
+    
+        for count, kmer in enumerate(gc_calculated, 1):
+            position_in_target = whole_fasta.seq.lower().find(kmer.lower())
+            if position_in_target == -1:
+                kmer = reverse_complement_kmer(kmer)
+                position_in_target = whole_fasta.seq.lower().find(kmer.lower())
+    
+            print(f"starting comparison on {kmer} {count}/{len(gc_calculated)}")
+            position_in_off_target = []
+            with Pool(args.threads) as pool:
+                for result in tqdm(pool.istarmap(query_jellyfish, zip(jelly_db_files, repeat(kmer))), total=len(jelly_db_files)):
+                    position_in_off_target.append(result)
+            remove_none = [i for i in position_in_off_target if i]
 
-    #         primer_range = [position_in_target, position_in_target + args.kmer_size]
+            primer_range = [position_in_target, position_in_target + args.kmer_size]
     
-    #         snp_check_output = get_snp_positions_in_primer(primer_range, snp_list)
+            snp_check_output = get_snp_positions_in_primer(primer_range, snp_list)
 
-    #         if position_in_target == -1:
-    #             logging.info(f"{count} kmer was not found in on-target seqeunces: {kmer}")
-    #             continue      
-    #         elif remove_none:
-    #             logging.info(f"{count} failed as it was in off target {remove_none} : {kmer}")
-    #             continue
-    #         elif len(snp_check_output) <= args.accepted_snps:
-    #             logging.info(f"kmer with acceptable number of snps found at {position_in_target}: {kmer}")
-    #             # TODO Currently, acceptable kmers are those with fewer than x snps in general, but there are zones of acceptability.
-    #             # Need to move away from visual assessment based on colour.
-    #             primer_candidates.add(kmer)            
-    #         else:
-    #             logging.info(f"cannot be placed please email path-help@sanger.ac.uk with this error {kmer}")
+            if position_in_target == -1:
+                logging.info(f"{count} kmer was not found in on-target seqeunces: {kmer}")
+                continue      
+            elif remove_none:
+                logging.info(f"{count} failed as it was in off target {remove_none} : {kmer}")
+                continue
+            elif len(snp_check_output) <= args.accepted_snps:
+                logging.info(f"kmer with acceptable number of snps found at {position_in_target}: {kmer}")
+                # TODO Currently, acceptable kmers are those with fewer than x snps in general, but there are zones of acceptability.
+                # Need to move away from visual assessment based on colour.
+                primer_candidates.add(kmer)            
+            else:
+                logging.info(f"cannot be placed please email path-help@sanger.ac.uk with this error {kmer}")
 
                 
-    # with open(args.results_file, "w") as f:
-    #     logging.info(f"Writing primer candidates to file: {args.results_file}")
-    #     f.writelines(f"{kmer}\n" for kmer in primer_candidates)
+    with open(args.results_file, "w") as f:
+        logging.info(f"Writing primer candidates to file: {args.results_file}")
+        f.writelines(f"{kmer}\n" for kmer in primer_candidates)
 
