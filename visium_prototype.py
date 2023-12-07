@@ -95,14 +95,29 @@ def base_position_cutoff(kmers: list, position: int, base: str) -> list:
 
 
 # TODO Should we make GC interval open or closed, i.e. exclusive or inclusive of endpoints
-def gc_cutoffs(kmers: list, position: int, gc_min: int, gc_max: int) -> list:
+def gc_cutoffs(kmers: list, position: int, offset: int = None, gc_min: int = 0, gc_max: int = 100) -> list:
     """
     Select kmers where GC either side of position, e.g. 25, is within acceptable bounds as GC percentage [gc_min, gc_max], e.g. (44, 77)
+
+    :param kmers: list of kmers to filter based on GC content
+    :param position: position of central base about which you want to compute GC content (the central base itself will not be used in the computation)
+    :param offset: number of bases to consider either side of central base, creating a zone for GC content computation
+    :param gc_min: minimum acceptable GC content (default: 0)
+    :param gc_max: maximum acceptable GC content (default: 100)
     """
+    assert gc_min >= 0
+    assert gc_max <= 100
+    assert gc_min <= gc_max
     returned_kmers = []
     for kmer in kmers:
-        first_half = gc_fraction(kmer[:position])
-        second_half = gc_fraction(kmer[position + 1 :])
+        if offset is None:
+            left_limit = 0
+            right_limit = len(kmer)
+        else:
+            left_limit = position - offset
+            right_limit = position + offset
+        first_half = gc_fraction(kmer[left_limit:position])
+        second_half = gc_fraction(kmer[position + 1:right_limit + 1])
         if gc_min <= (first_half * 100) <= gc_max and gc_min <= (second_half * 100) <= gc_max:
             returned_kmers.append(kmer)
     return returned_kmers
@@ -271,7 +286,7 @@ if __name__ == "__main__":
     unique_kmer = retrieve_seq_by_count_from_pickle(pickle_db_name, 1)
     print(f"selecting kmers that have base {args.base} in position {args.position} with gc between {args.gc_min} and {args.gc_max}")
     target_base_kmers = base_position_cutoff(unique_kmer, args.position, args.base)
-    gc_calculated = gc_cutoffs(target_base_kmers, args.position, args.gc_min, args.gc_max)
+    gc_calculated = gc_cutoffs(target_base_kmers, args.position, gc_min=args.gc_min, gc_max=args.gc_max)
     
     
     snp_list = []
