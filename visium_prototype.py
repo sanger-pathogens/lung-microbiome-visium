@@ -258,10 +258,88 @@ def generate_snp_dict(msa_file: str, ref_id: Optional[str], snp_file: Optional[s
     return snp_dict
 
 
-def snps_allowed(position_in_target: int, snp_dict: dict, args: argparse.Namespace) -> bool:
+def get_snp_positions_in_ref_region(start: int, end: int, snp_dict: dict) -> bool:
+    """
+    Returns SNP coordinates in reference within a given region
+    """
+    assert start <= end
+
+    return [position for position in range(start, end + 1) if position in snp_dict]
+
+
+def exceeds_snps_threshold_in_region(start: int, end: int, snp_dict: dict, threshold: int) -> bool:
+    """
+    Returns true if the number of SNP positions in the given region exceeds the given threshold
+    """
+    assert start <= end
+    assert threshold >= 0
+
+    snp_positions = get_snp_positions_in_ref_region(start, end, snp_dict)
+    if len(snp_positions) > threshold:
+        return True
+    return False
+
+
+#TODO We could probably make use of https://pyinterval.readthedocs.io/en/latest/guide.html to simplify the logic of creating zones
+def get_kmer_range_in_ref(kmer: str, ref: str) -> tuple[int, int]:
+    """
+    Return the range of coordinates of the given kmer in the given reference
+    """
+    start = ref.lower().find(kmer.lower())
+    end = start + len(kmer)
+    return start, end
+
+
+def get_interval_in_kmer(kmer_range: tuple[int, int], position: int, offset: int = None) -> tuple[int, int]:
+    """
+    Return the coordinates of a genomic interval centred on position with offset bases either side
+
+    :param kmer_range: Range of coordinates of kmer in reference
+    :param position: position of base about which you wish to create a interval
+    :param offset: number of bases to consider either side of base in position
+    """
+    start, end = kmer_range
+    assert start + position < end, "Given position exceeds end of kmer"
+    if offset is None:
+        return start, end
+    position_in_ref = start + position
+    left_limit = position_in_ref - offset
+    right_limit = position_in_ref + offset
+    if left_limit < start:
+        left_limit = start
+    if right_limit > end:
+        right_limit = end
+    return left_limit, right_limit
+
+
+def get_green_zones(kmer_range: tuple[int, int], red_zone: tuple[int, int]) -> list[tuple[int, int]]:
+    kmer_start, kmer_end = kmer_range
+    red_zone_start, red_zone_end = red_zone
+    return [(kmer_start, red_zone_start), (red_zone_end + 1, kmer_end)]
+
+
+def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[int, int], green_zone_threshold: int, red_zone_threshold: int = 0) -> bool:
+    red_zone_start, red_zone_end = red_zone
+    green_zones = get_green_zones(kmer_range, red_zone)
+    if exceeds_snps_threshold_in_region(red_zone_start, red_zone_end, snp_dict, threshold = red_zone_threshold):
+        return False
+    for green_zone in green_zones:
+        green_zone_start, green_zone_end = green_zone
+        if exceeds_snps_threshold_in_region(green_zone_start, green_zone_end, snp_dict, threshold = green_zone_threshold):
+            return False
+    return True
+
+
+def main_snps(kmer: str, ref: str, snp_dict: dict, args: argparse.Namespace):
+    kmer_range = get_kmer_range_in_ref(kmer, ref)
+    red_zone = get_interval_in_kmer(kmer_range, args.position, args.offset)
+    return snps_allowed(kmer_range, snp_dict, red_zone, args.green_zone_threshold, args.red_zone_threshold)
+
+
+def snps_allowed(kmer_start_coord: int, snp_dict: dict, args: argparse.Namespace) -> bool:
     # test
     # docstring
-    primer_range = (position_in_target, position_in_target + args.kmer_size)
+    primer_range = (kmer_start_coord, kmer_start_coord + args.kmer_size)
     snp_positions_in_kmer = get_snp_positions_in_primer(primer_range, snp_dict.keys())
     # TODO Currently, acceptable kmers are those with fewer than x snps in general, but there are zones of acceptability.
     # Need to move away from visual assessment based on colour.
