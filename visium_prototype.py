@@ -355,11 +355,13 @@ if __name__ == "__main__":
     parser.add_argument("--off_target_kmer_db", default = "mer_counts.jf", help = "A jellyfish kmer DB file containing off target references to check against.")
     parser.add_argument("--kmer_size", default = 50, help = "Specified length of kmer (default = 50)")
     parser.add_argument("--position", default = 24, help = "Position for targeted base (usually the halfway point of the probe)")
+    parser.add_argument("--offset", default = 0, help = "Offset to create SNP red zone (interval around the target base position)")
     parser.add_argument("--base", default = "T", help = "Base used as target in chosen position in probe")
     parser.add_argument("--gc_min", default = 44, help = "Minimum allowed GC %% on either side of the chosen base")
     parser.add_argument("--gc_max", default = 72, help = "Maximum allowed GC %% on either side of the chosen base")
     parser.add_argument("--snp_file", help = "Optional file containing SNP locations in provided MSA")
-    parser.add_argument("--accepted_snps", default = 5, help = "Number of SNP's allowed on either side of the chosen base")
+    parser.add_argument("--red_zone_threshold", default = 0, help = "Number of SNPs allowed in the interval around the target base position")
+    parser.add_argument("--green_zone_threshold", default = 5, help = "Number of SNPs allowed on either side of the red zone")
     default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
     parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
     parser.add_argument("--ref_id", help = "Reference ID in MSA file")
@@ -426,13 +428,16 @@ if __name__ == "__main__":
                     position_in_off_target.append(result)
             remove_none = [i for i in position_in_off_target if i]
 
+            kmer_range = get_kmer_range_in_ref(kmer, whole_fasta)
+            red_zone = get_interval_in_kmer(kmer_range, args.position, args.offset)
+
             if position_in_target == -1:
                 logging.info(f"{count} kmer was not found in on-target seqeunces: {kmer}")
                 continue      
             elif remove_none:
                 logging.info(f"{count} failed as it was in off target {remove_none} : {kmer}")
                 continue
-            elif snps_allowed(position_in_target, snp_dict, args):
+            elif snps_allowed(kmer_range, snp_dict, red_zone, args.green_zone_threshold, args.red_zone_threshold):
                 logging.info(f"kmer with acceptable number of snps found at {position_in_target}: {kmer}")
                 primer_candidates.add(kmer)            
             else:
