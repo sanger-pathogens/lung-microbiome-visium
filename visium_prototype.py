@@ -319,6 +319,8 @@ def get_green_zones(kmer_range: tuple[int, int], red_zone: tuple[int, int]) -> l
 
 
 def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[int, int], green_zone_threshold: int, red_zone_threshold: int = 0) -> bool:
+    # test
+    # docstring
     red_zone_start, red_zone_end = red_zone
     green_zones = get_green_zones(kmer_range, red_zone)
     if exceeds_snps_threshold_in_region(red_zone_start, red_zone_end, snp_dict, threshold = red_zone_threshold):
@@ -336,18 +338,6 @@ def main_snps(kmer: str, ref: str, snp_dict: dict, args: argparse.Namespace):
     return snps_allowed(kmer_range, snp_dict, red_zone, args.green_zone_threshold, args.red_zone_threshold)
 
 
-def snps_allowed(kmer_start_coord: int, snp_dict: dict, args: argparse.Namespace) -> bool:
-    # test
-    # docstring
-    primer_range = (kmer_start_coord, kmer_start_coord + args.kmer_size)
-    snp_positions_in_kmer = get_snp_positions_in_primer(primer_range, snp_dict.keys())
-    # TODO Currently, acceptable kmers are those with fewer than x snps in general, but there are zones of acceptability.
-    # Need to move away from visual assessment based on colour.
-    if len(snp_positions_in_kmer) <= args.accepted_snps:
-        return True
-    return False
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--target_gene_file", default = "MAB_genes.fa", help = "A file containing a set of target genes in multi fasta format.")
@@ -355,7 +345,7 @@ if __name__ == "__main__":
     parser.add_argument("--off_target_kmer_db", default = "mer_counts.jf", help = "A jellyfish kmer DB file containing off target references to check against.")
     parser.add_argument("--kmer_size", default = 50, help = "Specified length of kmer (default = 50)")
     parser.add_argument("--position", default = 24, help = "Position for targeted base (usually the halfway point of the probe)")
-    parser.add_argument("--offset", default = 0, help = "Offset to create SNP red zone (interval around the target base position)")
+    parser.add_argument("--offset", default = 0, type = int, help = "Offset to create SNP red zone (interval around the target base position)")
     parser.add_argument("--base", default = "T", help = "Base used as target in chosen position in probe")
     parser.add_argument("--gc_min", default = 44, help = "Minimum allowed GC %% on either side of the chosen base")
     parser.add_argument("--gc_max", default = 72, help = "Maximum allowed GC %% on either side of the chosen base")
