@@ -428,7 +428,7 @@ if __name__ == "__main__":
                     position_in_off_target.append(result)
             remove_none = [i for i in position_in_off_target if i]
 
-            kmer_range = get_kmer_range_in_ref(kmer, whole_fasta)
+            kmer_range = get_kmer_range_in_ref(kmer, whole_fasta.seq)
             red_zone = get_interval_in_kmer(kmer_range, args.position, args.offset)
 
             if position_in_target == -1:
