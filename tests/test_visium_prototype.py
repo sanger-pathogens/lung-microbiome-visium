@@ -42,6 +42,10 @@ def test_msa(test_multifasta):
 def test_ref_position_list():
     return ['1', '2', '3', '4', '4', '4', '4', '4', '5', '6', '7', '8']
 
+@pytest.fixture
+def snp_dict():
+    return {1: [1], 3: [1, 2, 3]}
+
 def test_run_kmer_counter(test_fasta):
     output = run_kmer_counter(2, test_fasta)
     assert output == '>test\tAT:2 CA:3 GC:2\n'
@@ -186,3 +190,7 @@ def test_reverse_complement_kmer():
     kmer = "ATGC"
     output = reverse_complement_kmer(kmer)
     assert output == "GCAT"
+
+def test_get_snp_positions_in_ref_region(snp_dict):
+    output = get_snp_positions_in_ref_region(0, 2, snp_dict)
+    assert output == [1]
