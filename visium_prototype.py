@@ -15,6 +15,7 @@ from itertools import repeat
 import istarmap
 from multiprocessing import Pool
 from tqdm import tqdm
+from typing import Optional
 
 
 def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
@@ -191,6 +192,16 @@ def get_ref_position_in_msa(sequence: MultipleSeqAlignment, ref_id: str) -> int:
         i += 1
 
 
+def get_snp_list_from_file(snp_file: str) -> list[int]:
+    # test
+    # docstring
+    snp_list = []
+    with open(snp_file, "r") as snp_locations:
+        for snp in snp_locations:
+            snp_list.append(int(snp.strip()))
+    return snp_list
+
+
 def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_position: int, ref_position_list: list) -> tuple[str, int]:
     """
     Check how many SNPs there are at a given position in the MSA
@@ -205,14 +216,28 @@ def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_posi
         return ref_position, snp_count
 
 
-def generate_snp_dict(alignment: MultipleSeqAlignment, ref_position_in_msa: int, ref_position_list: list, sequence_length: int) -> dict[str, list[int]]:
+def generate_snp_dict(msa_file: str, ref_id: Optional[str], snp_file: Optional[str]) -> dict[str, list[int]]:
     """
     Construct dictionary of SNP positions and counts for a given MSA
     """
     #TODO sequence_length can be deduced from alignment and ref_position_in_msa
+    # needs refactoring
+    if ref_id is None:
+        ref_id = open(msa_file).readline().replace('>', '').rstrip()
+    alignment = AlignIO.read(msa_file, "fasta")
+    ref_sequence = get_sequence(alignment, ref_id)
+    ref_coords = get_base_coordinates(ref_sequence)
+    ref_position = get_ref_position_in_msa(alignment, ref_id)
+
+    if snp_file:
+        # is this correct?
+        msa_positions = get_snp_list_from_file(snp_file)
+    else:
+        msa_positions = range(len(ref_sequence))
+
     snp_dict = dict()
-    for i in range(sequence_length):
-       snps = get_snps(alignment, ref_position_in_msa, i, ref_position_list)
+    for i in msa_positions:
+       snps = get_snps(alignment, ref_position, i, ref_coords)
        if snps:
             # to account for gaps, store the position in a list; multiple occurence of the same position 
             # (signaling a gapin the reference) will be stared as multiple items of a list
@@ -232,6 +257,19 @@ def generate_snp_dict(alignment: MultipleSeqAlignment, ref_position_in_msa: int,
             # so ultimately, indels should be reported separately, and k-mers filtered on a separate criterion.
     return snp_dict
 
+
+def snps_allowed(position_in_target: int, snp_dict: dict, args: argparse.Namespace) -> bool:
+    # test
+    # docstring
+    primer_range = (position_in_target, position_in_target + args.kmer_size)
+    snp_positions_in_kmer = get_snp_positions_in_primer(primer_range, snp_dict.keys())
+    # TODO Currently, acceptable kmers are those with fewer than x snps in general, but there are zones of acceptability.
+    # Need to move away from visual assessment based on colour.
+    if len(snp_positions_in_kmer) <= args.accepted_snps:
+        return True
+    return False
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--target_gene_file", default = "MAB_genes.fa", help = "A file containing a set of target genes in multi fasta format.")
@@ -242,7 +280,7 @@ if __name__ == "__main__":
     parser.add_argument("--base", default = "T", help = "Base used as target in chosen position in probe")
     parser.add_argument("--gc_min", default = 44, help = "Minimum allowed GC %% on either side of the chosen base")
     parser.add_argument("--gc_max", default = 72, help = "Maximum allowed GC %% on either side of the chosen base")
-    parser.add_argument("--snp_file", default = "./MAB_5perc", help = "File containing SNP locations in provided MSA (soon to be removed)")
+    parser.add_argument("--snp_file", help = "Optional file containing SNP locations in provided MSA")
     parser.add_argument("--accepted_snps", default = 5, help = "Number of SNP's allowed on either side of the chosen base")
     default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
     parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
@@ -288,26 +326,8 @@ if __name__ == "__main__":
     target_base_kmers = base_position_cutoff(unique_kmer, args.position, args.base)
     gc_calculated = gc_cutoffs(target_base_kmers, args.position, gc_min=args.gc_min, gc_max=args.gc_max)
     
-    
-    snp_list = []
-    with open(args.snp_file, "r") as snp_locations:
-        for snp in snp_locations:
-            snp_list.append(int(snp.strip()))
-    
-    
-    alignment = AlignIO.read(args.msa_file, "fasta")
-    
-    ref_id = args.ref_id
-    if ref_id is None:
-        ref_id = open(args.msa_file).readline().replace('>', '').rstrip()
-    
-    ### APPLY K-MER FILTERS
-    ref_sequence = get_sequence(alignment, ref_id)
-    ref_coords = get_base_coordinates(ref_sequence)
-    ref_position = get_ref_position_in_msa(alignment, ref_id)
-    snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequence))
-    
-    
+    snp_dict = generate_snp_dict(args.msa_file, args.ref_id, args.snp_file)
+
     #take all kmers that survived all filters and ensure they exist in the target but not off target
     #post error if they are in the off target or if they have too likely to have snps affecting function
     primer_candidates = set()
@@ -315,6 +335,7 @@ if __name__ == "__main__":
         print(f"{len(gc_calculated)} kmers to compare")
     
         for count, kmer in enumerate(gc_calculated, 1):
+            # will it find more than 1?
             position_in_target = whole_fasta.seq.lower().find(kmer.lower())
             if position_in_target == -1:
                 kmer = reverse_complement_kmer(kmer)
@@ -327,20 +348,14 @@ if __name__ == "__main__":
                     position_in_off_target.append(result)
             remove_none = [i for i in position_in_off_target if i]
 
-            primer_range = [position_in_target, position_in_target + args.kmer_size]
-    
-            snp_check_output = get_snp_positions_in_primer(primer_range, snp_list)
-
             if position_in_target == -1:
                 logging.info(f"{count} kmer was not found in on-target seqeunces: {kmer}")
                 continue      
             elif remove_none:
                 logging.info(f"{count} failed as it was in off target {remove_none} : {kmer}")
                 continue
-            elif len(snp_check_output) <= args.accepted_snps:
+            elif snps_allowed(position_in_target, snp_dict, args):
                 logging.info(f"kmer with acceptable number of snps found at {position_in_target}: {kmer}")
-                # TODO Currently, acceptable kmers are those with fewer than x snps in general, but there are zones of acceptability.
-                # Need to move away from visual assessment based on colour.
                 primer_candidates.add(kmer)            
             else:
                 logging.info(f"cannot be placed please email path-help@sanger.ac.uk with this error {kmer}")
