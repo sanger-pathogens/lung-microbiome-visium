@@ -316,6 +316,20 @@ def get_interval_in_kmer(kmer_range: tuple[int, int], position: int, offset: int
     return left_limit, right_limit
 
 
+def get_absolute_coordinates(abs_start: int, start: int, end: int) -> tuple[int, int]:
+    """
+    Return the coordinates of (start, end) as a genomic interval
+
+    :param abs_start: coordinate of the start of a region of interest in reference
+    :param start: start of the interval relative to the given abs_start
+    :param end: end of the interval relative to the given abs_start
+    """
+    assert start < end
+    interval_start = abs_start + start
+    interval_end = abs_start + end
+    return interval_start, interval_end
+
+
 def get_green_zones(kmer_range: tuple[int, int], red_zone: tuple[int, int]) -> list[tuple[int, int]]:
     kmer_start, kmer_end = kmer_range
     red_zone_start, red_zone_end = red_zone
