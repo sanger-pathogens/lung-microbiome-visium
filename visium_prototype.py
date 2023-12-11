@@ -332,8 +332,8 @@ def get_absolute_coordinates(abs_start: int, start: int, end: int) -> tuple[int,
 
 def get_green_zones(kmer_range: tuple[int, int], red_zone: tuple[int, int]) -> list[tuple[int, int]]:
     kmer_start, kmer_end = kmer_range
-    red_zone_start, red_zone_end = red_zone
-    return [(kmer_start, red_zone_start), (red_zone_end + 1, kmer_end)]
+    red_zone_start, red_zone_end = get_absolute_coordinates(kmer_range[0], red_zone[0], red_zone[1])
+    return [(kmer_start, red_zone_start), (red_zone_end + 1, kmer_end + 1)]
 
 
 def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[int, int], green_zone_threshold: int, red_zone_threshold: int = 0) -> bool:
