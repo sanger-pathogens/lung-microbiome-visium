@@ -340,11 +340,11 @@ def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[in
     """
     Determines whether SNPS in the kmer are within thresholds
     """
-    red_zone_start, red_zone_end = red_zone
-    green_zones = get_green_zones(kmer_range, red_zone)
-    if exceeds_snps_threshold_in_region(red_zone_start, red_zone_end, snp_dict, threshold = red_zone_threshold):
+    abs_red_zone_start, abs_red_zone_end = get_absolute_coordinates(kmer_range[0], red_zone[0], red_zone[1])
+    abs_green_zones = get_green_zones(kmer_range, red_zone)
+    if exceeds_snps_threshold_in_region(abs_red_zone_start, abs_red_zone_end, snp_dict, threshold = red_zone_threshold):
         return False
-    for green_zone in green_zones:
+    for green_zone in abs_green_zones:
         green_zone_start, green_zone_end = green_zone
         if exceeds_snps_threshold_in_region(green_zone_start, green_zone_end, snp_dict, threshold = green_zone_threshold):
             return False
