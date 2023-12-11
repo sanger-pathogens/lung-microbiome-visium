@@ -337,12 +337,6 @@ def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[in
     return True
 
 
-def main_snps(kmer: str, ref: str, snp_dict: dict, args: argparse.Namespace):
-    kmer_range = get_kmer_range_in_ref(kmer, ref)
-    red_zone = get_interval_in_kmer(kmer_range, args.position, args.offset)
-    return snps_allowed(kmer_range, snp_dict, red_zone, args.green_zone_threshold, args.red_zone_threshold)
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--target_gene_file", default = "MAB_genes.fa", help = "A file containing a set of target genes in multi fasta format.")
