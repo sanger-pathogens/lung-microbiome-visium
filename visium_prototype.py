@@ -16,6 +16,7 @@ import istarmap
 from multiprocessing import Pool
 from tqdm import tqdm
 from typing import Optional
+import csv
 
 
 def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
@@ -192,14 +193,24 @@ def get_ref_position_in_msa(sequence: MultipleSeqAlignment, ref_id: str) -> int:
         i += 1
 
 
-def get_snp_list_from_file(snp_file: str) -> list[int]:
-    # test
-    # docstring
-    snp_list = []
-    with open(snp_file, "r") as snp_locations:
-        for snp in snp_locations:
-            snp_list.append(int(snp.strip()))
-    return snp_list
+def get_snp_dict_from_file(snp_file: str) -> dict[str, int]:
+    """
+    Reads a file of SNP locations and frequencies into a dict
+
+    :param snp_file: Path to a file of SNP locations and optional frequencies
+    """
+    # TODO file validation
+    snp_dict = {}
+    with open(snp_file, newline="") as snp_locations:
+        reader = csv.DictReader(snp_locations, fieldnames=["location", "frequency"])
+        for snp in reader:
+            snp_location = snp["location"]
+            snp_frequency = snp["frequency"]
+            if snp_frequency is None:
+                snp_dict[snp_location] = snp_frequency
+            else:
+                snp_dict[snp_location] = int(snp_frequency)
+    return snp_dict
 
 
 def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_position: int, ref_position_list: list) -> tuple[str, int]:
@@ -216,12 +227,11 @@ def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_posi
         return ref_position, snp_count
 
 
-def generate_snp_dict(msa_file: str, ref_id: Optional[str], snp_file: Optional[str]) -> dict[str, list[int]]:
+def generate_snp_dict_for_msa(msa_file: str, ref_id: Optional[str] = None) -> dict[str, list[int]]:
     """
     Construct dictionary of SNP positions and counts for a given MSA
     """
-    #TODO sequence_length can be deduced from alignment and ref_position_in_msa
-    # needs refactoring
+    #TODO refactor
     if ref_id is None:
         ref_id = open(msa_file).readline().replace('>', '').rstrip()
     alignment = AlignIO.read(msa_file, "fasta")
@@ -229,14 +239,8 @@ def generate_snp_dict(msa_file: str, ref_id: Optional[str], snp_file: Optional[s
     ref_coords = get_base_coordinates(ref_sequence)
     ref_position = get_ref_position_in_msa(alignment, ref_id)
 
-    if snp_file:
-        # is this correct?
-        msa_positions = get_snp_list_from_file(snp_file)
-    else:
-        msa_positions = range(len(ref_sequence))
-
     snp_dict = dict()
-    for i in msa_positions:
+    for i in range(len(ref_sequence)):
        snps = get_snps(alignment, ref_position, i, ref_coords)
        if snps:
             # to account for gaps, store the position in a list; multiple occurence of the same position 
@@ -319,8 +323,9 @@ def get_green_zones(kmer_range: tuple[int, int], red_zone: tuple[int, int]) -> l
 
 
 def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[int, int], green_zone_threshold: int, red_zone_threshold: int = 0) -> bool:
-    # test
-    # docstring
+    """
+    Determines whether SNPS in the kmer are within thresholds
+    """
     red_zone_start, red_zone_end = red_zone
     green_zones = get_green_zones(kmer_range, red_zone)
     if exceeds_snps_threshold_in_region(red_zone_start, red_zone_end, snp_dict, threshold = red_zone_threshold):
@@ -396,7 +401,10 @@ if __name__ == "__main__":
     target_base_kmers = base_position_cutoff(unique_kmer, args.position, args.base)
     gc_calculated = gc_cutoffs(target_base_kmers, args.position, gc_min=args.gc_min, gc_max=args.gc_max)
     
-    snp_dict = generate_snp_dict(args.msa_file, args.ref_id, args.snp_file)
+    if args.snp_file:
+        snp_dict = get_snp_dict_from_file(args.snp_file)
+    else:
+        snp_dict = generate_snp_dict(args.msa_file, args.ref_id)
 
     #take all kmers that survived all filters and ensure they exist in the target but not off target
     #post error if they are in the off target or if they have too likely to have snps affecting function
