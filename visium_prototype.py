@@ -398,7 +398,7 @@ if __name__ == "__main__":
     if args.snp_file:
         snp_dict = get_snp_dict_from_file(args.snp_file)
     else:
-        snp_dict = generate_snp_dict(args.msa_file, args.ref_id)
+        snp_dict = generate_snp_dict_for_msa(args.msa_file, args.ref_id)
 
     #take all kmers that survived all filters and ensure they exist in the target but not off target
     #post error if they are in the off target or if they have too likely to have snps affecting function
