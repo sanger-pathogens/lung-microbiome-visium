@@ -15,6 +15,8 @@ from itertools import repeat
 import istarmap
 from multiprocessing import Pool
 from tqdm import tqdm
+from typing import Optional
+import csv
 
 
 def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
@@ -191,6 +193,26 @@ def get_ref_position_in_msa(sequence: MultipleSeqAlignment, ref_id: str) -> int:
         i += 1
 
 
+def get_snp_dict_from_file(snp_file: str) -> dict[str, int]:
+    """
+    Reads a file of SNP locations and frequencies into a dict
+
+    :param snp_file: Path to a file of SNP locations and optional frequencies
+    """
+    # TODO file validation
+    snp_dict = {}
+    with open(snp_file, newline="") as snp_locations:
+        reader = csv.DictReader(snp_locations, fieldnames=["location", "frequency"])
+        for snp in reader:
+            snp_location = snp["location"]
+            snp_frequency = snp["frequency"]
+            if snp_frequency is None:
+                snp_dict[snp_location] = snp_frequency
+            else:
+                snp_dict[snp_location] = int(snp_frequency)
+    return snp_dict
+
+
 def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_position: int, ref_position_list: list) -> tuple[str, int]:
     """
     Check how many SNPs there are at a given position in the MSA
@@ -205,14 +227,21 @@ def get_snps(alignment: MultipleSeqAlignment, ref_position_in_msa: int, msa_posi
         return ref_position, snp_count
 
 
-def generate_snp_dict(alignment: MultipleSeqAlignment, ref_position_in_msa: int, ref_position_list: list, sequence_length: int) -> dict[str, list[int]]:
+def generate_snp_dict_for_msa(msa_file: str, ref_id: Optional[str] = None) -> dict[str, list[int]]:
     """
     Construct dictionary of SNP positions and counts for a given MSA
     """
-    #TODO sequence_length can be deduced from alignment and ref_position_in_msa
+    #TODO refactor
+    if ref_id is None:
+        ref_id = open(msa_file).readline().replace('>', '').rstrip()
+    alignment = AlignIO.read(msa_file, "fasta")
+    ref_sequence = get_sequence(alignment, ref_id)
+    ref_coords = get_base_coordinates(ref_sequence)
+    ref_position = get_ref_position_in_msa(alignment, ref_id)
+
     snp_dict = dict()
-    for i in range(sequence_length):
-       snps = get_snps(alignment, ref_position_in_msa, i, ref_position_list)
+    for i in range(len(ref_sequence)):
+       snps = get_snps(alignment, ref_position, i, ref_coords)
        if snps:
             # to account for gaps, store the position in a list; multiple occurence of the same position 
             # (signaling a gapin the reference) will be stared as multiple items of a list
@@ -232,6 +261,82 @@ def generate_snp_dict(alignment: MultipleSeqAlignment, ref_position_in_msa: int,
             # so ultimately, indels should be reported separately, and k-mers filtered on a separate criterion.
     return snp_dict
 
+
+def get_snp_positions_in_ref_region(start: int, end: int, snp_dict: dict) -> bool:
+    """
+    Returns SNP coordinates in reference within a given region
+    """
+    assert start <= end
+
+    return [position for position in range(start, end + 1) if position in snp_dict]
+
+
+def exceeds_snps_threshold_in_region(start: int, end: int, snp_dict: dict, threshold: int) -> bool:
+    """
+    Returns true if the number of SNP positions in the given region exceeds the given threshold
+    """
+    assert start <= end
+    assert threshold >= 0
+
+    snp_positions = get_snp_positions_in_ref_region(start, end, snp_dict)
+    if len(snp_positions) > threshold:
+        return True
+    return False
+
+
+#TODO We could probably make use of https://pyinterval.readthedocs.io/en/latest/guide.html to simplify the logic of creating zones
+def get_kmer_range_in_ref(kmer: str, ref: str) -> tuple[int, int]:
+    """
+    Return the range of coordinates of the given kmer in the given reference
+    """
+    start = ref.lower().find(kmer.lower())
+    end = start + len(kmer)
+    return start, end
+
+
+def get_interval_in_kmer(kmer_range: tuple[int, int], position: int, offset: int = None) -> tuple[int, int]:
+    """
+    Return the coordinates of a genomic interval centred on position with offset bases either side
+
+    :param kmer_range: Range of coordinates of kmer in reference
+    :param position: position of base about which you wish to create a interval
+    :param offset: number of bases to consider either side of base in position
+    """
+    start, end = kmer_range
+    assert start + position < end, "Given position exceeds end of kmer"
+    if offset is None:
+        return start, end
+    position_in_ref = start + position
+    left_limit = position_in_ref - offset
+    right_limit = position_in_ref + offset
+    if left_limit < start:
+        left_limit = start
+    if right_limit > end:
+        right_limit = end
+    return left_limit, right_limit
+
+
+def get_green_zones(kmer_range: tuple[int, int], red_zone: tuple[int, int]) -> list[tuple[int, int]]:
+    kmer_start, kmer_end = kmer_range
+    red_zone_start, red_zone_end = red_zone
+    return [(kmer_start, red_zone_start), (red_zone_end + 1, kmer_end)]
+
+
+def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[int, int], green_zone_threshold: int, red_zone_threshold: int = 0) -> bool:
+    """
+    Determines whether SNPS in the kmer are within thresholds
+    """
+    red_zone_start, red_zone_end = red_zone
+    green_zones = get_green_zones(kmer_range, red_zone)
+    if exceeds_snps_threshold_in_region(red_zone_start, red_zone_end, snp_dict, threshold = red_zone_threshold):
+        return False
+    for green_zone in green_zones:
+        green_zone_start, green_zone_end = green_zone
+        if exceeds_snps_threshold_in_region(green_zone_start, green_zone_end, snp_dict, threshold = green_zone_threshold):
+            return False
+    return True
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--target_gene_file", default = "MAB_genes.fa", help = "A file containing a set of target genes in multi fasta format.")
@@ -239,11 +344,13 @@ if __name__ == "__main__":
     parser.add_argument("--off_target_kmer_db", default = "mer_counts.jf", help = "A jellyfish kmer DB file containing off target references to check against.")
     parser.add_argument("--kmer_size", default = 50, help = "Specified length of kmer (default = 50)")
     parser.add_argument("--position", default = 24, help = "Position for targeted base (usually the halfway point of the probe)")
+    parser.add_argument("--offset", default = 0, type = int, help = "Offset to create SNP red zone (interval around the target base position)")
     parser.add_argument("--base", default = "T", help = "Base used as target in chosen position in probe")
     parser.add_argument("--gc_min", default = 44, help = "Minimum allowed GC %% on either side of the chosen base")
     parser.add_argument("--gc_max", default = 72, help = "Maximum allowed GC %% on either side of the chosen base")
-    parser.add_argument("--snp_file", default = "./MAB_5perc", help = "File containing SNP locations in provided MSA (soon to be removed)")
-    parser.add_argument("--accepted_snps", default = 5, help = "Number of SNP's allowed on either side of the chosen base")
+    parser.add_argument("--snp_file", help = "Optional file containing SNP locations in provided MSA")
+    parser.add_argument("--red_zone_threshold", default = 0, help = "Number of SNPs allowed in the interval around the target base position")
+    parser.add_argument("--green_zone_threshold", default = 5, help = "Number of SNPs allowed on either side of the red zone")
     default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
     parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
     parser.add_argument("--ref_id", help = "Reference ID in MSA file")
@@ -288,26 +395,11 @@ if __name__ == "__main__":
     target_base_kmers = base_position_cutoff(unique_kmer, args.position, args.base)
     gc_calculated = gc_cutoffs(target_base_kmers, args.position, gc_min=args.gc_min, gc_max=args.gc_max)
     
-    
-    snp_list = []
-    with open(args.snp_file, "r") as snp_locations:
-        for snp in snp_locations:
-            snp_list.append(int(snp.strip()))
-    
-    
-    alignment = AlignIO.read(args.msa_file, "fasta")
-    
-    ref_id = args.ref_id
-    if ref_id is None:
-        ref_id = open(args.msa_file).readline().replace('>', '').rstrip()
-    
-    ### APPLY K-MER FILTERS
-    ref_sequence = get_sequence(alignment, ref_id)
-    ref_coords = get_base_coordinates(ref_sequence)
-    ref_position = get_ref_position_in_msa(alignment, ref_id)
-    snp_dict = generate_snp_dict(alignment, ref_position, ref_coords, len(ref_sequence))
-    
-    
+    if args.snp_file:
+        snp_dict = get_snp_dict_from_file(args.snp_file)
+    else:
+        snp_dict = generate_snp_dict(args.msa_file, args.ref_id)
+
     #take all kmers that survived all filters and ensure they exist in the target but not off target
     #post error if they are in the off target or if they have too likely to have snps affecting function
     primer_candidates = set()
@@ -315,6 +407,7 @@ if __name__ == "__main__":
         print(f"{len(gc_calculated)} kmers to compare")
     
         for count, kmer in enumerate(gc_calculated, 1):
+            # will it find more than 1?
             position_in_target = whole_fasta.seq.lower().find(kmer.lower())
             if position_in_target == -1:
                 kmer = reverse_complement_kmer(kmer)
@@ -327,9 +420,8 @@ if __name__ == "__main__":
                     position_in_off_target.append(result)
             remove_none = [i for i in position_in_off_target if i]
 
-            primer_range = [position_in_target, position_in_target + args.kmer_size]
-    
-            snp_check_output = get_snp_positions_in_primer(primer_range, snp_list)
+            kmer_range = get_kmer_range_in_ref(kmer, whole_fasta.seq)
+            red_zone = get_interval_in_kmer(kmer_range, args.position, args.offset)
 
             if position_in_target == -1:
                 logging.info(f"{count} kmer was not found in on-target seqeunces: {kmer}")
@@ -337,10 +429,8 @@ if __name__ == "__main__":
             elif remove_none:
                 logging.info(f"{count} failed as it was in off target {remove_none} : {kmer}")
                 continue
-            elif len(snp_check_output) <= args.accepted_snps:
+            elif snps_allowed(kmer_range, snp_dict, red_zone, args.green_zone_threshold, args.red_zone_threshold):
                 logging.info(f"kmer with acceptable number of snps found at {position_in_target}: {kmer}")
-                # TODO Currently, acceptable kmers are those with fewer than x snps in general, but there are zones of acceptability.
-                # Need to move away from visual assessment based on colour.
                 primer_candidates.add(kmer)            
             else:
                 logging.info(f"cannot be placed please email path-help@sanger.ac.uk with this error {kmer}")

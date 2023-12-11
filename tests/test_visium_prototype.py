@@ -35,12 +35,28 @@ def test_multifasta(tmp_path):
     return fasta
 
 @pytest.fixture
+def test_snp_file_without_freqs(tmp_path):
+    snp_file = tmp_path / "snp_locations.txt"
+    snp_file.write_text("1\n2\n3\n4")
+    return snp_file
+
+@pytest.fixture
+def test_snp_file_with_freqs(tmp_path):
+    snp_file = tmp_path / "snp_locations.csv"
+    snp_file.write_text("1,1\n2,1\n3,1\n4,1")
+    return snp_file
+
+@pytest.fixture
 def test_msa(test_multifasta):
     return AlignIO.read(test_multifasta, "fasta")
 
 @pytest.fixture
 def test_ref_position_list():
     return ['1', '2', '3', '4', '4', '4', '4', '4', '5', '6', '7', '8']
+
+@pytest.fixture
+def snp_dict():
+    return {1: [1], 3: [1, 2, 3]}
 
 def test_run_kmer_counter(test_fasta):
     output = run_kmer_counter(2, test_fasta)
@@ -167,6 +183,14 @@ def test_get_ref_position_in_msa(test_msa):
     output = get_ref_position_in_msa(test_msa, "ref")
     assert output == 0
 
+def test_get_snp_dict_from_file_without_freqs(test_snp_file_without_freqs):
+    output = get_snp_dict_from_file(test_snp_file_without_freqs)
+    assert output == {'1': None, '2': None, '3': None, '4': None}
+
+def test_get_snp_dict_from_file_with_freqs(test_snp_file_with_freqs):
+    output = get_snp_dict_from_file(test_snp_file_with_freqs)
+    assert output == {'1': 1, '2': 1, '3': 1, '4': 1}
+
 def test_get_snps(test_msa, test_ref_position_list):
     output = get_snps(test_msa, ref_position_in_msa=0, msa_position=0, ref_position_list=test_ref_position_list)
     assert output == None
@@ -177,8 +201,8 @@ def test_get_snps(test_msa, test_ref_position_list):
     output = get_snps(test_msa, ref_position_in_msa=0, msa_position=5, ref_position_list=test_ref_position_list)
     assert output == ('4', 1)
 
-def test_generate_snp_dict(test_msa, test_ref_position_list):
-    output = generate_snp_dict(test_msa, ref_position_in_msa=0, ref_position_list=test_ref_position_list, sequence_length=12)
+def test_generate_snp_dict_for_msa(test_multifasta):
+    output = generate_snp_dict_for_msa(test_multifasta)
     #TODO Note that there is ambiguity in position 4 here as it could refer to the 4th position in the reference (constant C) or any subsequent position in the gap which are also classified under the 4th position as per get_base_coordinates() behaviour.
     assert output == {'3': [1], '4': [1, 1, 2, 2], '5': [1], '6': [1], '7': [1], '8': [1]}
 
@@ -186,3 +210,7 @@ def test_reverse_complement_kmer():
     kmer = "ATGC"
     output = reverse_complement_kmer(kmer)
     assert output == "GCAT"
+
+def test_get_snp_positions_in_ref_region(snp_dict):
+    output = get_snp_positions_in_ref_region(0, 2, snp_dict)
+    assert output == [1]
