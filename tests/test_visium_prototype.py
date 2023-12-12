@@ -214,3 +214,44 @@ def test_reverse_complement_kmer():
 def test_get_snp_positions_in_ref_region(snp_dict):
     output = get_snp_positions_in_ref_region(0, 2, snp_dict)
     assert output == [1]
+
+def test_get_snp_positions_in_ref_region():
+    snp_dict = {1: 'A', 2: 'C', 3: 'G', 4: 'T'}
+    assert get_snp_positions_in_ref_region(1, 4, snp_dict) == [1, 2, 3, 4]
+    assert get_snp_positions_in_ref_region(2, 3, snp_dict) == [2, 3]
+
+def test_exceeds_snps_threshold_in_region():
+    snp_dict = {1: 'A', 2: 'C', 3: 'G', 4: 'T'}
+    assert exceeds_snps_threshold_in_region(1, 4, snp_dict, 2) == True
+    assert exceeds_snps_threshold_in_region(1, 4, snp_dict, 5) == False
+
+def test_get_kmer_range_in_ref():
+    assert get_kmer_range_in_ref("AGT", "CTAGTGG") == (2, 5)
+    assert get_kmer_range_in_ref("CTG", "CTAGTGG") == (0, 3)
+
+def test_get_interval_in_kmer():
+    kmer_range = (2, 5)
+    assert get_interval_in_kmer(kmer_range, 1, 2) == (1, 5)
+    assert get_interval_in_kmer(kmer_range, 2, 0) == (2, 5)
+
+def test_get_absolute_coordinates():
+    assert get_absolute_coordinates(10, 2, 5) == (12, 15)
+    assert get_absolute_coordinates(5, 0, 3) == (5, 8)
+
+def test_get_green_zones():
+    kmer_range = (2, 5)
+    red_zone = (1, 3)
+    assert get_green_zones(kmer_range, red_zone) == [(2, 1), (4, 6)]
+    red_zone = (4, 5)
+    assert get_green_zones(kmer_range, red_zone) == [(2, 4), (6, 7)]
+
+def test_snps_allowed():
+    kmer_range = (2, 5)
+    snp_dict = {1: 'A', 2: 'C', 3: 'G', 4: 'T'}
+    red_zone = (1, 3)
+    assert snps_allowed(kmer_range, snp_dict, red_zone, 1, 0) == False
+    assert snps_allowed(kmer_range, snp_dict, red_zone, 3, 0) == True
+
+def test_validate_red_zone():
+    assert validate_red_zone(None, None, 5) == (0, 5)
+    assert validate_red_zone(2, 4, 5) == (2, 4)
