@@ -227,7 +227,7 @@ def test_exceeds_snps_threshold_in_region():
 
 def test_get_kmer_range_in_ref():
     assert get_kmer_range_in_ref("AGT", "CTAGTGG") == (2, 5)
-    assert get_kmer_range_in_ref("CTG", "CTAGTGG") == (0, 3)
+    assert get_kmer_range_in_ref("CTG", "CTAGTGG") is None
 
 def test_get_interval_in_kmer():
     kmer_range = (2, 5)

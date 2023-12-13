@@ -285,12 +285,14 @@ def exceeds_snps_threshold_in_region(start: int, end: int, snp_dict: dict, thres
 
 
 #TODO We could probably make use of https://pyinterval.readthedocs.io/en/latest/guide.html to simplify the logic of creating zones
-def get_kmer_range_in_ref(kmer: str, ref: str) -> tuple[int, int]:
+def get_kmer_range_in_ref(kmer: str, ref: str) -> tuple[int, int] | None:
     """
-    Return the range of coordinates of the given kmer in the given reference
+    Return the range of coordinates of the given kmer in the given reference, or None if the kmer is not a substring.
     """
     start = ref.lower().find(kmer.lower())
     end = start + len(kmer)
+    if start == -1:
+        return None
     return start, end
 
 
