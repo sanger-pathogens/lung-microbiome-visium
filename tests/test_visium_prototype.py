@@ -257,5 +257,9 @@ def test_snps_allowed():
     assert snps_allowed(kmer_range, snp_dict, red_zone, 3, 0) == True
 
 def test_validate_red_zone():
-    assert validate_red_zone(None, None, 5) == (0, 5)
-    assert validate_red_zone(2, 4, 5) == (2, 4)
+    assert validate_red_zone(None, None, 5) == (0, 6)
+    assert validate_red_zone(2, 4, 5) == (2, 5)
+    with pytest.raises(AssertionError):
+        validate_red_zone(2, 4, 3)
+    with pytest.raises(AssertionError):
+        validate_red_zone(4, 2, 5)

@@ -357,13 +357,20 @@ def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[in
             return False
     return True
 
-def validate_red_zone(red_zone_start, red_zone_end, kmer_size):
-    if red_zone_start is None:
-        red_zone_start = 0
-    if red_zone_end is None:
-        red_zone_end = kmer_size
-    assert red_zone_start < red_zone_end
-    return red_zone_start, red_zone_end
+def validate_red_zone(start: int, end: int, kmer_size: int) -> tuple[int, int]:
+    """
+    Validate red zone parameters
+
+    Red zone parameters should give a closed (inclusive) interval [start, end], but the function will return a
+    range interval [start, end + 1).
+    """
+    if start is None:
+        start = 0
+    if end is None:
+        end = kmer_size
+    assert start < end
+    assert end <= kmer_size 
+    return (start, end + 1)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
