@@ -58,6 +58,10 @@ def test_ref_position_list():
 def snp_dict():
     return {1: [1], 3: [1, 2, 3]}
 
+@pytest.fixture
+def snp_dict_from_snp_file():
+    return {1: None, 3: None}
+
 def test_run_kmer_counter(test_fasta):
     output = run_kmer_counter(2, test_fasta)
     assert output == '>test\tAT:2 CA:3 GC:2\n'
@@ -249,12 +253,15 @@ def test_get_green_zones():
     red_zone = (3, 4)
     assert get_green_zones(kmer_range, red_zone) == [(2, 5)]
 
-def test_snps_allowed():
+def test_snps_allowed(snp_dict_from_snp_file):
     kmer_range = (2, 5)
-    snp_dict = {1: 'A', 2: 'C', 3: 'G', 4: 'T'}
     red_zone = (1, 3)
-    assert snps_allowed(kmer_range, snp_dict, red_zone, 1, 0) == False
-    assert snps_allowed(kmer_range, snp_dict, red_zone, 3, 0) == True
+    assert snps_allowed(kmer_range, snp_dict_from_snp_file, red_zone, 1, 0) == False
+    assert snps_allowed(kmer_range, snp_dict_from_snp_file, red_zone, 1, 1) == True
+    kmer_range = (1, 5)
+    # Note that below we invert the roles of the green zone and red zone (fewer SNPs tolerated in green zone than red zone)
+    assert snps_allowed(kmer_range, snp_dict_from_snp_file, red_zone, 0, 1) == False
+
 
 def test_validate_red_zone():
     assert validate_red_zone(None, None, 5) == (0, 6)
