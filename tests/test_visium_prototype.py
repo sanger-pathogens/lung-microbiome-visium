@@ -243,11 +243,11 @@ def test_get_absolute_coordinates():
     assert get_absolute_coordinates(5, 0, 3) == (5, 8)
 
 def test_get_green_zones():
-    kmer_range = (2, 5)
+    kmer_range = (2, 6)
     red_zone = (1, 3)
-    assert get_green_zones(kmer_range, red_zone) == [(2, 1), (4, 6)]
-    red_zone = (4, 5)
-    assert get_green_zones(kmer_range, red_zone) == [(2, 4), (6, 7)]
+    assert get_green_zones(kmer_range, red_zone) == [(2, 3), (5, 6)]
+    red_zone = (3, 4)
+    assert get_green_zones(kmer_range, red_zone) == [(2, 5)]
 
 def test_snps_allowed():
     kmer_range = (2, 5)
