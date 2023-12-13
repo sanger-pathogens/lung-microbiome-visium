@@ -268,7 +268,7 @@ def get_snp_positions_in_ref_region(start: int, end: int, snp_dict: dict) -> boo
     """
     assert start <= end
 
-    return [position for position in range(start, end + 1) if position in snp_dict]
+    return [position for position in range(start, end) if position in snp_dict]
 
 
 def exceeds_snps_threshold_in_region(start: int, end: int, snp_dict: dict, threshold: int) -> bool:

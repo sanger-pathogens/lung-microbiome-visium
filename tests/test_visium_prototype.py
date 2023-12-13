@@ -219,10 +219,10 @@ def test_get_snp_positions_in_ref_region(snp_dict):
     output = get_snp_positions_in_ref_region(0, 2, snp_dict)
     assert output == [1]
 
-def test_get_snp_positions_in_ref_region():
-    snp_dict = {1: 'A', 2: 'C', 3: 'G', 4: 'T'}
-    assert get_snp_positions_in_ref_region(1, 4, snp_dict) == [1, 2, 3, 4]
-    assert get_snp_positions_in_ref_region(2, 3, snp_dict) == [2, 3]
+def test_get_snp_positions_in_ref_region(snp_dict_from_snp_file):
+    assert get_snp_positions_in_ref_region(1, 4, snp_dict_from_snp_file) == [1, 3]
+    assert get_snp_positions_in_ref_region(2, 4, snp_dict_from_snp_file) == [3]
+    assert get_snp_positions_in_ref_region(2, 3, snp_dict_from_snp_file) == []
 
 def test_exceeds_snps_threshold_in_region():
     snp_dict = {1: 'A', 2: 'C', 3: 'G', 4: 'T'}
