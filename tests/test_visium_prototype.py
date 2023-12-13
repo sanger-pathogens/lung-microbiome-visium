@@ -231,8 +231,12 @@ def test_get_kmer_range_in_ref():
 
 def test_get_interval_in_kmer():
     kmer_range = (2, 5)
-    assert get_interval_in_kmer(kmer_range, 1, 2) == (1, 5)
-    assert get_interval_in_kmer(kmer_range, 2, 0) == (2, 5)
+    assert get_interval_in_kmer(kmer_range, 1, 2) == (2, 5)
+    assert get_interval_in_kmer(kmer_range, 2, 0) == (4, 4)
+    assert get_interval_in_kmer(kmer_range, 2) == (2, 5)
+    kmer_range = (2, 10)
+    assert get_interval_in_kmer(kmer_range, 7, 2) == (7, 10)
+    
 
 def test_get_absolute_coordinates():
     assert get_absolute_coordinates(10, 2, 5) == (12, 15)

@@ -300,8 +300,8 @@ def get_interval_in_kmer(kmer_range: tuple[int, int], position: int, offset: int
     """
     Return the coordinates of a genomic interval centred on position with offset bases either side
 
-    :param kmer_range: Range of coordinates of kmer in reference
-    :param position: position of base about which you wish to create a interval
+    :param kmer_range: range of absolute coordinates of kmer in reference
+    :param position: position of base (relative to the start of the kmer) about which you wish to create a interval
     :param offset: number of bases to consider either side of base in position
     """
     start, end = kmer_range
