@@ -55,7 +55,7 @@ def test_ref_position_list():
     return ['1', '2', '3', '4', '4', '4', '4', '4', '5', '6', '7', '8']
 
 @pytest.fixture
-def snp_dict():
+def snp_dict_from_msa():
     return {1: [1], 3: [1, 2, 3]}
 
 @pytest.fixture
@@ -215,8 +215,8 @@ def test_reverse_complement_kmer():
     output = reverse_complement_kmer(kmer)
     assert output == "GCAT"
 
-def test_get_snp_positions_in_ref_region(snp_dict):
-    output = get_snp_positions_in_ref_region(0, 2, snp_dict)
+def test_get_snp_positions_in_ref_region(snp_dict_from_msa):
+    output = get_snp_positions_in_ref_region(0, 2, snp_dict_from_msa)
     assert output == [1]
 
 def test_get_snp_positions_in_ref_region(snp_dict_from_snp_file):
