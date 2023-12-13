@@ -224,10 +224,9 @@ def test_get_snp_positions_in_ref_region(snp_dict_from_snp_file):
     assert get_snp_positions_in_ref_region(2, 4, snp_dict_from_snp_file) == [3]
     assert get_snp_positions_in_ref_region(2, 3, snp_dict_from_snp_file) == []
 
-def test_exceeds_snps_threshold_in_region():
-    snp_dict = {1: 'A', 2: 'C', 3: 'G', 4: 'T'}
-    assert exceeds_snps_threshold_in_region(1, 4, snp_dict, 2) == True
-    assert exceeds_snps_threshold_in_region(1, 4, snp_dict, 5) == False
+def test_exceeds_snps_threshold_in_region(snp_dict_from_snp_file):
+    assert exceeds_snps_threshold_in_region(1, 4, snp_dict_from_snp_file, 1) == True
+    assert exceeds_snps_threshold_in_region(1, 4, snp_dict_from_snp_file, 2) == False
 
 def test_get_kmer_range_in_ref():
     assert get_kmer_range_in_ref("AGT", "CTAGTGG") == (2, 5)
