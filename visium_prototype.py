@@ -20,15 +20,6 @@ import csv
 import kcounter
 
 
-def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
-    """
-    Run kmer-counter to return a table of kmers of specified length from the supplied fasta
-    """
-    cmd = f"kmer-counter --fasta --k {kmer_length} {fasta}"
-    output = subprocess.check_output(cmd.split(), encoding='utf-8')
-    return output
-
-
 def generate_multifasta_kmer_dict(kmer_length: int, fasta: Path) -> dict[dict]:
     """
     Create dictionary of kmer counts for kmers of a given length from the given (multi)fasta

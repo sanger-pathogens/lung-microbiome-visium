@@ -67,21 +67,11 @@ def test_ref_position_list():
 
 @pytest.fixture
 def snp_dict_from_msa():
-    return {1: [1], 3: [1, 2, 3]}
+    return {'1': [1], '3': [1, 2, 3]}
 
 @pytest.fixture
 def snp_dict_from_snp_file():
-    return {1: None, 3: None}
-
-def test_run_kmer_counter(test_fasta):
-    output = run_kmer_counter(2, test_fasta)
-    assert output == '>test\tAT:2 CA:3 GC:2\n'
-    #TODO Why does kmer-counter not identify TGs?
-    #TODO Why does kmer-counter identify 3 CAs (it seems to be counting TG as CA :/ )?
-
-def test_run_kmer_counter_large_kmer(test_fasta):
-    output = run_kmer_counter(10, test_fasta)
-    assert output == '>test\t\n'
+    return {'1': None, '3': None}
 
 def test_generate_multifasta_kmer_dict(test_multifasta_genes):
     output = generate_multifasta_kmer_dict(4, test_multifasta_genes)
