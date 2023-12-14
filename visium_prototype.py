@@ -384,8 +384,8 @@ if __name__ == "__main__":
     parser.add_argument("--snp_file", help = "Optional file containing SNP locations in provided MSA")
     parser.add_argument("--red_zone_start", type=int, help = "Start (inclusive) of the zone where red_zone_threshold SNPs are allowed")
     parser.add_argument("--red_zone_end", type=int, help = "End (inclusive) of the zone where red_zone_threshold SNPs are allowed")
-    parser.add_argument("--red_zone_threshold", default = 0, help = "Number of SNPs allowed in red zone (red_zone_start, red_zone_end)")
-    parser.add_argument("--green_zone_threshold", default = 5, help = "Number of SNPs allowed on each side of the red zone")
+    parser.add_argument("--red_zone_threshold", type=int, default = 0, help = "Number of SNPs allowed in red zone (red_zone_start, red_zone_end)")
+    parser.add_argument("--green_zone_threshold", type=int, default = 5, help = "Number of SNPs allowed on each side of the red zone")
     default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
     parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
     parser.add_argument("--ref_id", help = "Reference ID in MSA file")
