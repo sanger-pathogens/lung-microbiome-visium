@@ -467,8 +467,6 @@ if __name__ == "__main__":
             elif snps_allowed(kmer_range, snp_dict, red_zone, args.green_zone_threshold, args.red_zone_threshold):
                 logging.info(f"kmer with acceptable number of snps found at {position_in_target}: {kmer}")
                 primer_candidates.add(kmer)
-            else:
-                logging.info(f"cannot be placed please email path-help@sanger.ac.uk with this error {kmer}")
 
                 
     with open(args.results_file, "w") as f:
