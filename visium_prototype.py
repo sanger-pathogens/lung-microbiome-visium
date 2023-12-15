@@ -17,33 +17,22 @@ from multiprocessing import Pool
 from tqdm import tqdm
 from typing import Optional
 import csv
+import kcounter
 
 
-def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
+def generate_multifasta_kmer_dict(kmer_length: int, fasta: Path) -> dict[dict]:
     """
-    Run kmer-counter to return a table of kmers of specified length from the supplied fasta
+    Create dictionary of kmer counts for kmers of a given length from the given (multi)fasta
     """
-    cmd = f"kmer-counter --fasta --k {kmer_length} {fasta}"
-    output = subprocess.check_output(cmd.split(), encoding='utf-8')
-    return output
+    record_kmer_dict = {}
+    with open(fasta) as f:
+        seq_records = SeqIO.parse(f, "fasta")
+        for record in seq_records:
+            record_kmers = kcounter.count_kmers(str(record.seq), kmer_length)
+            record_kmer_dict[record.id] = record_kmers
+    return record_kmer_dict
 
-
-def generate_kmer_dict(cmd_output: str) -> dict:
-    """
-    Convert kmer-counter output into dictionary
-    """
-    result = {}
-    for line in cmd_output.splitlines():
-        (header, counts) = line.strip().split("\t")
-        header = header[1:]
-        kmers = dict(
-            (k, int(v)) for (k, v) in [d.split(":") for d in counts.split(" ")]
-        )
-        result[header] = kmers
-    return result
-
-
-def get_kmers(kmer_dict: dict) -> list:
+def get_kmers_from_multifasta_kmer_dict(kmer_dict: dict) -> list:
     """
     Return list of kmers from kmer dictionary
 
@@ -268,7 +257,7 @@ def get_snp_positions_in_ref_region(start: int, end: int, snp_dict: dict) -> boo
     """
     assert start <= end
 
-    return [position for position in range(start, end + 1) if position in snp_dict]
+    return [position for position in range(start, end) if str(position) in snp_dict]
 
 
 def exceeds_snps_threshold_in_region(start: int, end: int, snp_dict: dict, threshold: int) -> bool:
@@ -285,12 +274,14 @@ def exceeds_snps_threshold_in_region(start: int, end: int, snp_dict: dict, thres
 
 
 #TODO We could probably make use of https://pyinterval.readthedocs.io/en/latest/guide.html to simplify the logic of creating zones
-def get_kmer_range_in_ref(kmer: str, ref: str) -> tuple[int, int]:
+def get_kmer_range_in_ref(kmer: str, ref: str) -> tuple[int, int] | None:
     """
-    Return the range of coordinates of the given kmer in the given reference
+    Return the range of coordinates of the given kmer in the given reference, or None if the kmer is not a substring.
     """
     start = ref.lower().find(kmer.lower())
     end = start + len(kmer)
+    if start == -1:
+        return None
     return start, end
 
 
@@ -298,8 +289,8 @@ def get_interval_in_kmer(kmer_range: tuple[int, int], position: int, offset: int
     """
     Return the coordinates of a genomic interval centred on position with offset bases either side
 
-    :param kmer_range: Range of coordinates of kmer in reference
-    :param position: position of base about which you wish to create a interval
+    :param kmer_range: range of absolute coordinates of kmer in reference
+    :param position: position of base (relative to the start of the kmer) about which you wish to create a interval
     :param offset: number of bases to consider either side of base in position
     """
     start, end = kmer_range
@@ -333,7 +324,12 @@ def get_absolute_coordinates(abs_start: int, start: int, end: int) -> tuple[int,
 def get_green_zones(kmer_range: tuple[int, int], red_zone: tuple[int, int]) -> list[tuple[int, int]]:
     kmer_start, kmer_end = kmer_range
     red_zone_start, red_zone_end = get_absolute_coordinates(kmer_range[0], red_zone[0], red_zone[1])
-    return [(kmer_start, red_zone_start), (red_zone_end + 1, kmer_end + 1)]
+    if red_zone_start == kmer_start:
+        return [(red_zone_end, kmer_end)]
+    elif red_zone_end == kmer_end:
+        return [(kmer_start, red_zone_start)]
+    else:    
+        return [(kmer_start, red_zone_start), (red_zone_end, kmer_end)]
 
 
 def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[int, int], green_zone_threshold: int, red_zone_threshold: int = 0) -> bool:
@@ -350,13 +346,20 @@ def snps_allowed(kmer_range: tuple[int, int], snp_dict: dict, red_zone: tuple[in
             return False
     return True
 
-def validate_red_zone(red_zone_start, red_zone_end, kmer_size):
-    if red_zone_start is None:
-        red_zone_start = 0
-    if red_zone_end is None:
-        red_zone_end = kmer_size
-    assert red_zone_start < red_zone_end
-    return red_zone_start, red_zone_end
+def validate_red_zone(start: int, end: int, kmer_size: int) -> tuple[int, int]:
+    """
+    Validate red zone parameters
+
+    Red zone parameters should give a closed (inclusive) interval [start, end], but the function will return a
+    range interval [start, end + 1).
+    """
+    if start is None:
+        start = 0
+    if end is None:
+        end = kmer_size
+    assert start < end
+    assert end <= kmer_size 
+    return (start, end + 1)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
@@ -370,8 +373,8 @@ if __name__ == "__main__":
     parser.add_argument("--snp_file", help = "Optional file containing SNP locations in provided MSA")
     parser.add_argument("--red_zone_start", type=int, help = "Start (inclusive) of the zone where red_zone_threshold SNPs are allowed")
     parser.add_argument("--red_zone_end", type=int, help = "End (inclusive) of the zone where red_zone_threshold SNPs are allowed")
-    parser.add_argument("--red_zone_threshold", default = 0, help = "Number of SNPs allowed in red zone (red_zone_start, red_zone_end)")
-    parser.add_argument("--green_zone_threshold", default = 5, help = "Number of SNPs allowed on each side of the red zone")
+    parser.add_argument("--red_zone_threshold", type=int, default = 0, help = "Number of SNPs allowed in red zone (red_zone_start, red_zone_end)")
+    parser.add_argument("--green_zone_threshold", type=int, default = 5, help = "Number of SNPs allowed on each side of the red zone")
     default_msa_file = "/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln"
     parser.add_argument("--msa_file", default = default_msa_file, help = "Multiple sequence alignment from pangenome analysis pipeline")
     parser.add_argument("--ref_id", help = "Reference ID in MSA file")
@@ -403,9 +406,8 @@ if __name__ == "__main__":
     #If pickle file path exists use it if not make a new one! Name is based off of input file name without extension + .pickle
     if not Path(pickle_db_name).is_file():
         print(f"generating pickle db of kmers from {args.target_gene_file}")
-        kmers = run_kmer_counter(args.kmer_size, args.target_gene_file)
-        kmer_dict = generate_kmer_dict(kmers)
-        kmers_for_db = get_kmers(kmer_dict)
+        kmer_dict = generate_multifasta_kmer_dict(args.kmer_size, args.target_gene_file)
+        kmers_for_db = get_kmers_from_multifasta_kmer_dict(kmer_dict)
         print('writing pickle DB')
         pickle_gen(kmers_for_db, pickle_db_name)
     else:
@@ -453,8 +455,6 @@ if __name__ == "__main__":
             elif snps_allowed(kmer_range, snp_dict, red_zone, args.green_zone_threshold, args.red_zone_threshold):
                 logging.info(f"kmer with acceptable number of snps found at {position_in_target}: {kmer}")
                 primer_candidates.add(kmer)
-            else:
-                logging.info(f"cannot be placed please email path-help@sanger.ac.uk with this error {kmer}")
 
                 
     with open(args.results_file, "w") as f:
