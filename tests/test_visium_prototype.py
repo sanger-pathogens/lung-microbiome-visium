@@ -15,6 +15,17 @@ def test_fasta(tmp_path):
     return fasta
 
 @pytest.fixture
+def test_multifasta_genes(tmp_path):
+    fasta = tmp_path / "test.fa"
+    fasta.write_text(
+        ">test1\n"
+        "ATGCATGC\n"
+        ">test2\n"
+        "ATGCATGG"
+    )
+    return fasta
+
+@pytest.fixture
 def test_pickle(tmp_path):
     pickle_db = tmp_path / "test.pickle"
     with open(pickle_db, "wb") as f:
@@ -56,52 +67,25 @@ def test_ref_position_list():
 
 @pytest.fixture
 def snp_dict_from_msa():
-    return {1: [1], 3: [1, 2, 3]}
+    return {'1': [1], '3': [1, 2, 3]}
 
 @pytest.fixture
 def snp_dict_from_snp_file():
-    return {1: None, 3: None}
+    return {'1': None, '3': None}
 
-def test_run_kmer_counter(test_fasta):
-    output = run_kmer_counter(2, test_fasta)
-    assert output == '>test\tAT:2 CA:3 GC:2\n'
-    #TODO Why does kmer-counter not identify TGs?
-    #TODO Why does kmer-counter identify 3 CAs (it seems to be counting TG as CA :/ )?
-
-def test_run_kmer_counter_large_kmer(test_fasta):
-    output = run_kmer_counter(10, test_fasta)
-    assert output == '>test\t\n'
-
-def test_generate_kmer_dict():
-    lines = [
-        '>test1\tAT:2 CA:3 GC:2',
-        '>test2\tAG:2 CA:3 GT:2'
-    ]
-    kmer_counter_output = '\n'.join(lines)
-    output = generate_kmer_dict(kmer_counter_output)
+def test_generate_multifasta_kmer_dict(test_multifasta_genes):
+    output = generate_multifasta_kmer_dict(4, test_multifasta_genes)
     assert output == {
-        'test1': {'AT': 2, 'CA': 3, 'GC': 2},
-        'test2': {'AG': 2, 'CA': 3, 'GT': 2}
+        'test1': {'GCAT': 1.0, 'CATG': 1.0, 'ATGC': 2.0, 'TGCA': 1.0},
+        'test2': {'GCAT': 1.0, 'ATGG': 1.0, 'ATGC': 1.0, 'CATG': 1.0, 'TGCA': 1.0}
     }
 
-def test_generate_kmer_dict():
-    lines = [
-        '>test1\tAT:2 CA:3 GC:2',
-        '>test2\tAG:2 CA:3 GT:2'
-    ]
-    kmer_counter_output = '\n'.join(lines)
-    output = generate_kmer_dict(kmer_counter_output)
-    assert output == {
-        'test1': {'AT': 2, 'CA': 3, 'GC': 2},
-        'test2': {'AG': 2, 'CA': 3, 'GT': 2}
-    }
-
-def test_get_kmers():
+def test_get_kmers_from_multifasta_kmer_dict():
     kmer_dict = {
         'test1': {'AT': 2, 'CA': 3, 'GC': 2},
         'test2': {'AG': 2, 'CA': 3, 'GT': 2}
     }
-    output = get_kmers(kmer_dict)
+    output = get_kmers_from_multifasta_kmer_dict(kmer_dict)
     assert output == ['AT', 'CA', 'GC', 'AG', 'CA', 'GT']
 
 def test_pickle_gen(tmp_path, caplog):

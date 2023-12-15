@@ -3,3 +3,4 @@ numpy==1.26.2
 pyjellyfish==1.2.0
 termcolor==2.3.0
 tqdm==4.66.1
+kcounter==0.1.1

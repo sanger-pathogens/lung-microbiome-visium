@@ -17,33 +17,22 @@ from multiprocessing import Pool
 from tqdm import tqdm
 from typing import Optional
 import csv
+import kcounter
 
 
-def run_kmer_counter(kmer_length: int, fasta: Path) -> str:
+def generate_multifasta_kmer_dict(kmer_length: int, fasta: Path) -> dict[dict]:
     """
-    Run kmer-counter to return a table of kmers of specified length from the supplied fasta
+    Create dictionary of kmer counts for kmers of a given length from the given (multi)fasta
     """
-    cmd = f"kmer-counter --fasta --k {kmer_length} {fasta}"
-    output = subprocess.check_output(cmd.split(), encoding='utf-8')
-    return output
+    record_kmer_dict = {}
+    with open(fasta) as f:
+        seq_records = SeqIO.parse(f, "fasta")
+        for record in seq_records:
+            record_kmers = kcounter.count_kmers(str(record.seq), kmer_length)
+            record_kmer_dict[record.id] = record_kmers
+    return record_kmer_dict
 
-
-def generate_kmer_dict(cmd_output: str) -> dict:
-    """
-    Convert kmer-counter output into dictionary
-    """
-    result = {}
-    for line in cmd_output.splitlines():
-        (header, counts) = line.strip().split("\t")
-        header = header[1:]
-        kmers = dict(
-            (k, int(v)) for (k, v) in [d.split(":") for d in counts.split(" ")]
-        )
-        result[header] = kmers
-    return result
-
-
-def get_kmers(kmer_dict: dict) -> list:
+def get_kmers_from_multifasta_kmer_dict(kmer_dict: dict) -> list:
     """
     Return list of kmers from kmer dictionary
 
@@ -417,9 +406,8 @@ if __name__ == "__main__":
     #If pickle file path exists use it if not make a new one! Name is based off of input file name without extension + .pickle
     if not Path(pickle_db_name).is_file():
         print(f"generating pickle db of kmers from {args.target_gene_file}")
-        kmers = run_kmer_counter(args.kmer_size, args.target_gene_file)
-        kmer_dict = generate_kmer_dict(kmers)
-        kmers_for_db = get_kmers(kmer_dict)
+        kmer_dict = generate_multifasta_kmer_dict(args.kmer_size, args.target_gene_file)
+        kmers_for_db = get_kmers_from_multifasta_kmer_dict(kmer_dict)
         print('writing pickle DB')
         pickle_gen(kmers_for_db, pickle_db_name)
     else:
