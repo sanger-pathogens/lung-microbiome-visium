@@ -1,5 +1,6 @@
 from Bio.Seq import Seq
 
+
 def get_genes(test_gene_file):
     """
     This function retrieves and parses a file containing genes being tested and a reference genome.
@@ -25,19 +26,19 @@ def get_genes(test_gene_file):
         for line in test:
             line = line.strip()
 
-            if line.startswith('>'):
+            if line.startswith(">"):
                 # if a line starts with '>', it's assumed to be a gene name and saves the previous gene if there was one
                 if gene_name is not None:
-                    gene_dict[gene_name] = ''.join(gene_sequence)
+                    gene_dict[gene_name] = "".join(gene_sequence)
                     gene_sequence = []
-                gene_name = line.split()[0].lstrip('>').strip()
+                gene_name = line.split()[0].lstrip(">").strip()
             else:
                 # if it's not a gene name, it's part of the gene sequence.
                 gene_sequence.append(line)
 
         # append the last gene in the file.
         if gene_name is not None:
-            gene_dict[gene_name] = ''.join(gene_sequence)
+            gene_dict[gene_name] = "".join(gene_sequence)
 
     return gene_dict
 
@@ -73,7 +74,10 @@ def gene_presence_check(test_gene_file, reference_genome_file):
     failed_genes = []
     for genome_name, genome_sequence in ref.items():
         for gene_name, gene_sequence in test.items():  # Loop over dictionary
-            if gene_sequence.lower() not in genome_sequence.lower() and test_complement[gene_name].lower() not in genome_sequence.lower():
+            if (
+                gene_sequence.lower() not in genome_sequence.lower()
+                and test_complement[gene_name].lower() not in genome_sequence.lower()
+            ):
                 failed_genes.append(gene_name)
                 valid = False
 
