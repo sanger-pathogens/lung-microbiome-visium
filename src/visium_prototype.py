@@ -60,7 +60,6 @@ def get_coords_in_on_target_genome(
 
 def kmer_passes_filters(
     kmer: str,
-    count: int,
     args: argparse.Namespace,
     on_target_genome: SeqIO.SeqRecord,
     jelly_db_files: list,
@@ -68,26 +67,24 @@ def kmer_passes_filters(
 ) -> bool:
     # TODO pass in validated args
     if not seq_has_base_at_position(kmer, args.position, args.base):
-        logging.info(f"{count} kmer does not have target base: {kmer}")
+        logging.info(f"kmer does not have target base: {kmer}")
         return False
 
     if not gc_content_around_position_within_range(
         kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
     ):
-        logging.info(
-            f"{count} kmer does not have gc content within specified range: {kmer}"
-        )
+        logging.info(f"kmer does not have gc content within specified range: {kmer}")
         return False
 
     start_coord, end_coord = get_coords_in_on_target_genome(kmer, on_target_genome)
     if start_coord == -1:
-        logging.info(f"{count} kmer was not found in on-target seqeunces: {kmer}")
+        logging.info(f"kmer was not found in on-target seqeunces: {kmer}")
         return False
 
     kmer_off_target_hits = get_off_target_hits(args.threads, kmer, jelly_db_files)
     if kmer_off_target_hits:
         logging.info(
-            f"{count} failed as it was in off target(s) {kmer_off_target_hits} : {kmer}"
+            f"kmer failed as it was in off target(s) {kmer_off_target_hits} : {kmer}"
         )
         return False
 
@@ -99,7 +96,7 @@ def kmer_passes_filters(
         args.green_zone_threshold,
         args.red_zone_threshold,
     ):
-        logging.info(f"{count} kmer has too many snps: {kmer}")
+        logging.info(f"kmer has too many snps: {kmer}")
         return False
 
     logging.info(f"kmer with acceptable number of snps found at {start_coord}: {kmer}")
@@ -140,7 +137,7 @@ def main() -> None:
         for count, kmer in enumerate(unique_kmers, 1):
             logging.info(f"checking {kmer} {count}/{len(unique_kmers)}")
             if kmer_passes_filters(
-                kmer, count, args, on_target_genome, jelly_db_files, snp_dict
+                kmer, args, on_target_genome, jelly_db_files, snp_dict
             ):
                 primer_candidates.add(kmer)
 
