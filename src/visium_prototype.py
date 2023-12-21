@@ -131,6 +131,7 @@ def main() -> None:
             ref_id = open(args.msa_file).readline().replace(">", "").rstrip()
         alignment = AlignIO.read(args.msa_file, "fasta")
         snp_dict = generate_snp_dict_for_msa(alignment, ref_id)
+    
     unique_kmers = get_unique_kmers(args.kmer_size, args.target_gene_file)
 
     primer_candidates = set()
