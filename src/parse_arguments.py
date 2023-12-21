@@ -3,7 +3,8 @@ import argparse
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description='Probe design tool', formatter_class=argparse.ArgumentDefaultsHelpFormatter
+        description="Probe design tool",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
         "--target_gene_file",

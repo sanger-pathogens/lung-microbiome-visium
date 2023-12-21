@@ -25,7 +25,9 @@ def get_snp_dict_from_file(snp_file: str) -> dict[str, int]:
     return snp_dict
 
 
-def generate_snp_dict_for_msa(alignment: MultipleSeqAlignment, ref_id: str) -> dict[str, list[int]]:
+def generate_snp_dict_for_msa(
+    alignment: MultipleSeqAlignment, ref_id: str
+) -> dict[str, list[int]]:
     """
     Construct dictionary of SNP positions and counts for a given MSA
     """

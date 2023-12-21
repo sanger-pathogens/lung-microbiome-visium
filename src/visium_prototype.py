@@ -9,7 +9,12 @@ from Bio import AlignIO, SeqIO
 from kmer_db import generate_kmer_db, retrieve_seq_by_count_from_pickle
 from off_target import get_off_target_hits
 from parse_arguments import parse_arguments
-from seq_utils import reverse_complement, seq_has_base_at_position, gc_content_around_position_within_range, find_subsequence
+from seq_utils import (
+    reverse_complement,
+    seq_has_base_at_position,
+    gc_content_around_position_within_range,
+    find_subsequence,
+)
 from check_snps import get_snp_dict_from_file, generate_snp_dict_for_msa, snps_allowed
 
 
@@ -43,7 +48,9 @@ def set_up_logging(log_file) -> None:
     )
 
 
-def get_coords_in_on_target_genome(kmer: str, genome: SeqIO.SeqRecord) -> tuple[int, int]:
+def get_coords_in_on_target_genome(
+    kmer: str, genome: SeqIO.SeqRecord
+) -> tuple[int, int]:
     start, end = find_subsequence(kmer, genome.seq)
     if start == -1:
         kmer = reverse_complement(kmer)
@@ -51,15 +58,22 @@ def get_coords_in_on_target_genome(kmer: str, genome: SeqIO.SeqRecord) -> tuple[
     return start, end
 
 
-def kmer_passes_filters(kmer: str, count: int, args: argparse.Namespace, on_target_genome: SeqIO.SeqRecord, jelly_db_files: list, snp_dict: dict) -> bool:
+def kmer_passes_filters(
+    kmer: str,
+    count: int,
+    args: argparse.Namespace,
+    on_target_genome: SeqIO.SeqRecord,
+    jelly_db_files: list,
+    snp_dict: dict,
+) -> bool:
     # TODO pass in validated args
     if not seq_has_base_at_position(kmer, args.position, args.base):
-        logging.info(
-            f"{count} kmer does not have target base: {kmer}"
-        )
+        logging.info(f"{count} kmer does not have target base: {kmer}")
         return False
 
-    if not gc_content_around_position_within_range(kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max):
+    if not gc_content_around_position_within_range(
+        kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
+    ):
         logging.info(
             f"{count} kmer does not have gc content within specified range: {kmer}"
         )
@@ -67,9 +81,7 @@ def kmer_passes_filters(kmer: str, count: int, args: argparse.Namespace, on_targ
 
     start_coord, end_coord = get_coords_in_on_target_genome(kmer, on_target_genome)
     if start_coord == -1:
-        logging.info(
-            f"{count} kmer was not found in on-target seqeunces: {kmer}"
-        )
+        logging.info(f"{count} kmer was not found in on-target seqeunces: {kmer}")
         return False
 
     kmer_off_target_hits = get_off_target_hits(args.threads, kmer, jelly_db_files)
@@ -79,9 +91,7 @@ def kmer_passes_filters(kmer: str, count: int, args: argparse.Namespace, on_targ
         )
         return False
 
-    red_zone = validate_red_zone(
-        args.red_zone_start, args.red_zone_end, args.kmer_size
-    )
+    red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
     if not snps_allowed(
         (start_coord, end_coord),
         snp_dict,
@@ -89,14 +99,10 @@ def kmer_passes_filters(kmer: str, count: int, args: argparse.Namespace, on_targ
         args.green_zone_threshold,
         args.red_zone_threshold,
     ):
-        logging.info(
-            f"{count} kmer has too many snps: {kmer}"
-        )
+        logging.info(f"{count} kmer has too many snps: {kmer}")
         return False
 
-    logging.info(
-        f"kmer with acceptable number of snps found at {start_coord}: {kmer}"
-    )
+    logging.info(f"kmer with acceptable number of snps found at {start_coord}: {kmer}")
     return True
 
 
@@ -132,7 +138,9 @@ def main() -> None:
         print(f"{len(unique_kmers)} kmers to check")
         for count, kmer in enumerate(unique_kmers, 1):
             logging.info(f"checking {kmer} {count}/{len(unique_kmers)}")
-            if kmer_passes_filters(kmer, count, args, on_target_genome, jelly_db_files, snp_dict):
+            if kmer_passes_filters(
+                kmer, count, args, on_target_genome, jelly_db_files, snp_dict
+            ):
                 primer_candidates.add(kmer)
 
     with open(args.results_file, "w") as f:
