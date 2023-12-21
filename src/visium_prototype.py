@@ -131,7 +131,7 @@ def main() -> None:
     with open(args.log_file, "w") as file:
         print(f"{len(unique_kmers)} kmers to check")
         for count, kmer in enumerate(unique_kmers, 1):
-            print(f"checking {kmer} {count}/{len(unique_kmers)}")
+            logging.info(f"checking {kmer} {count}/{len(unique_kmers)}")
             if kmer_passes_filters(kmer, count, args, on_target_genome, jelly_db_files, snp_dict):
                 primer_candidates.add(kmer)
 
