@@ -1,6 +1,6 @@
 import pytest
 
-from Gene_check import gene_presence_check, get_genes, reverse_complement
+from gene_check import gene_presence_check, get_genes, reverse_complement
 
 
 def test_get_genes():
