@@ -1,6 +1,7 @@
 from collections import Counter
 from pathlib import Path
 import pickle
+import logging
 
 import kcounter
 from Bio import SeqIO

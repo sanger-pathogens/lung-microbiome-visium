@@ -81,13 +81,6 @@ def kmer_passes_filters(
         logging.info(f"kmer was not found in on-target seqeunces: {kmer}")
         return False
 
-    kmer_off_target_hits = get_off_target_hits(args.threads, kmer, jelly_db_files)
-    if kmer_off_target_hits:
-        logging.info(
-            f"kmer failed as it was in off target(s) {kmer_off_target_hits} : {kmer}"
-        )
-        return False
-
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
     if not snps_allowed(
         (start_coord, end_coord),
@@ -99,9 +92,23 @@ def kmer_passes_filters(
         logging.info(f"kmer has too many snps: {kmer}")
         return False
 
+    return start_coord
+
+def kmer_not_in_off_target(
+    start_and_kmer: tuple,
+    args: argparse.Namespace,
+    jelly_db_files: list,
+) -> bool:
+    start_coord, kmer = start_and_kmer
+    kmer_off_target_hits = get_off_target_hits(args.threads, kmer, jelly_db_files)
+    if kmer_off_target_hits:
+        logging.info(
+            f"kmer failed as it was in off target(s) {kmer_off_target_hits} : {kmer}"
+        )
+        return False
+
     logging.info(f"kmer with acceptable number of snps found at {start_coord}: {kmer}")
     return True
-
 
 def get_unique_kmers(kmer_size: int, target_gene_file: str) -> list:
     # move to kmer db?
@@ -131,13 +138,24 @@ def main() -> None:
     
     unique_kmers = get_unique_kmers(args.kmer_size, args.target_gene_file)
 
+    filtered_kmers = []
     primer_candidates = set()
     with open(args.log_file, "w") as file:
-        print(f"{len(unique_kmers)} kmers to check")
+        print(f"{len(unique_kmers)} total kmers to check")
         for count, kmer in enumerate(unique_kmers, 1):
             logging.info(f"checking {kmer} {count}/{len(unique_kmers)}")
-            if kmer_passes_filters(
+            start_coord = kmer_passes_filters(
                 kmer, args, on_target_genome, jelly_db_files, snp_dict
+            )
+            if start_coord:
+                filtered_kmers.append(tuple((start_coord, kmer)))
+
+        print(f"{len(filtered_kmers)} kmers passed filtering checking for presence in off-target db")
+        for count, position_and_kmer in enumerate(filtered_kmers, 1):
+            logging.info(f"checking {kmer} {count}/{len(filtered_kmers)}")
+            print(f"{count}/{len(filtered_kmers)}")
+            if kmer_not_in_off_target(
+                position_and_kmer, args, jelly_db_files
             ):
                 primer_candidates.add(kmer)
 
