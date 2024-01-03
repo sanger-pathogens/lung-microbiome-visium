@@ -1,3 +1,5 @@
+import re
+
 from Bio.Align import MultipleSeqAlignment
 from Bio.Seq import Seq
 from Bio.SeqUtils import gc_fraction
@@ -53,10 +55,11 @@ def gc_content_around_position_within_range(
 
 
 # TODO We could probably make use of https://pyinterval.readthedocs.io/en/latest/guide.html to simplify the logic of creating zones
-def find_subsequence(seq: str, ref: str) -> tuple[int, int]:
+def find_subsequences(seq: str, ref: str) -> list[tuple[int, int]]:
     """
-    Return the range of coordinates of the given seq in the given reference, or None if the seq is not a substring.
+    Return coordinates of occurrences of the given seq in the given reference
     """
-    start = ref.lower().find(seq.lower())
-    end = start + len(seq)
-    return start, end
+    hits = []
+    for hit in re.finditer(f"(?=({seq.lower()}))", ref.lower()):
+        hits.append((hit.start(), hit.start() + len(seq)))
+    return hits

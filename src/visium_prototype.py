@@ -6,6 +6,12 @@ from pathlib import Path
 
 from Bio import AlignIO, SeqIO
 
+from check_snps import (
+    get_snp_dict_from_file,
+    generate_snp_dict_for_msa,
+    get_hits_with_acceptable_snps,
+)
+from gene_check import find_genes_in_reference, find_hits_in_genes
 from kmer_db import generate_kmer_db, retrieve_seq_by_count_from_pickle
 from off_target import get_off_target_hits
 from parse_arguments import parse_arguments
@@ -13,9 +19,8 @@ from seq_utils import (
     reverse_complement,
     seq_has_base_at_position,
     gc_content_around_position_within_range,
-    find_subsequence,
+    find_subsequences,
 )
-from check_snps import get_snp_dict_from_file, generate_snp_dict_for_msa, snps_allowed
 
 
 def validate_red_zone(start: int, end: int, kmer_size: int) -> tuple[int, int]:
@@ -48,20 +53,21 @@ def set_up_logging(log_file) -> None:
     )
 
 
-def get_coords_in_on_target_genome(
+def find_hits_in_on_target_genome(
     kmer: str, genome: SeqIO.SeqRecord
-) -> tuple[int, int]:
-    start, end = find_subsequence(kmer, genome.seq)
-    if start == -1:
-        kmer = reverse_complement(kmer)
-        start, end = find_subsequence(kmer, genome.seq)
-    return start, end
+) -> list[tuple[int, int]]:
+    genome = str(genome.seq)
+    hits = find_subsequences(kmer, genome)
+    kmer = reverse_complement(kmer)
+    hits.extend(find_subsequences(kmer, genome))
+    return hits
 
 
 def kmer_passes_filters(
     kmer: str,
     args: argparse.Namespace,
     on_target_genome: SeqIO.SeqRecord,
+    gene_coords: dict[str, tuple[int, int]],
     jelly_db_files: list,
     snp_dict: dict,
 ) -> bool:
@@ -76,9 +82,17 @@ def kmer_passes_filters(
         logging.info(f"kmer does not have gc content within specified range: {kmer}")
         return False
 
-    start_coord, end_coord = get_coords_in_on_target_genome(kmer, on_target_genome)
-    if start_coord == -1:
+    kmer_on_target_hits = find_hits_in_on_target_genome(kmer, on_target_genome)
+    kmer_hits_in_genes = find_hits_in_genes(gene_coords, kmer_on_target_hits)
+    if not kmer_hits_in_genes:
         logging.info(f"kmer was not found in on-target seqeunces: {kmer}")
+        return False
+    if len(kmer_hits_in_genes) > 1:
+        logging.info(f"kmer found in multiple genes: {kmer}")
+        return False
+    [(target_gene, kmer_hits_in_target_gene)] = kmer_hits_in_genes.items()
+    if len(kmer_hits_in_target_gene) < len(kmer_on_target_hits):
+        logging.info(f"kmer found outside genes: {kmer}")
         return False
 
     kmer_off_target_hits = get_off_target_hits(args.threads, kmer, jelly_db_files)
@@ -89,17 +103,20 @@ def kmer_passes_filters(
         return False
 
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
-    if not snps_allowed(
-        (start_coord, end_coord),
+    acceptable_hits = get_hits_with_acceptable_snps(
+        kmer_hits_in_target_gene,
         snp_dict,
         red_zone,
         args.green_zone_threshold,
         args.red_zone_threshold,
-    ):
+    )
+    if not acceptable_hits:
         logging.info(f"kmer has too many snps: {kmer}")
         return False
 
-    logging.info(f"kmer with acceptable number of snps found at {start_coord}: {kmer}")
+    logging.info(
+        f"kmer with acceptable number of snps found for {target_gene} at {acceptable_hits}: {kmer}"
+    )
     return True
 
 
@@ -119,6 +136,9 @@ def main() -> None:
     args = parse_arguments()
     set_up_logging(args.log_file)
     on_target_genome = SeqIO.read(args.on_target_genome_file, "fasta")
+    gene_coords = find_genes_in_reference(
+        args.target_gene_file, args.on_target_genome_file
+    )
     jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
     if args.snp_file:
         snp_dict = get_snp_dict_from_file(args.snp_file)
@@ -137,7 +157,7 @@ def main() -> None:
         for count, kmer in enumerate(unique_kmers, 1):
             logging.info(f"checking {kmer} {count}/{len(unique_kmers)}")
             if kmer_passes_filters(
-                kmer, args, on_target_genome, jelly_db_files, snp_dict
+                kmer, args, on_target_genome, gene_coords, jelly_db_files, snp_dict
             ):
                 primer_candidates.add(kmer)
 

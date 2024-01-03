@@ -77,6 +77,26 @@ def get_snps(
         return ref_position, snp_count
 
 
+def get_hits_with_acceptable_snps(
+    hits: list[tuple[int, int]],
+    snp_dict: dict[str, list[int]],
+    red_zone: tuple[int, int],
+    green_zone_threshold: int,
+    red_zone_threshold: int,
+) -> list[tuple[int, int]]:
+    acceptable_hits = []
+    for hit in hits:
+        if snps_allowed(
+            hit,
+            snp_dict,
+            red_zone,
+            green_zone_threshold,
+            red_zone_threshold,
+        ):
+            acceptable_hits.append(hit)
+    return acceptable_hits
+
+
 def snps_allowed(
     kmer_range: tuple[int, int],
     snp_dict: dict,

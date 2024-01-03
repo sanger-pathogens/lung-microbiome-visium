@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from Bio.Seq import Seq
 
 
@@ -55,38 +57,49 @@ def reverse_complement(my_dict):
     return new_dict
 
 
-def gene_presence_check(test_gene_file, reference_genome_file):
+def find_genes_in_reference(
+    test_gene_file: str, reference_genome_file: str
+) -> dict[str, tuple[int, int]]:
     """
-    This function compares genes from a test file to a reference genome file using the get_genome_and_genes function.
+    This function finds genes from a test file in a reference genome file using the get_genes function and returns their coordinates.
 
     Parameters:
         - test_gene_file (str): Path to the file containing genes being tested.
         - reference_genome (str): Path to the file containing the reference genome.
-
-    Raises:
-        - ValueError if any genes are invalid, returns true if all valid
     """
     test = get_genes(test_gene_file)
     ref = get_genes(reference_genome_file)
     test_complement = reverse_complement(test)
-    valid = True
 
+    gene_coords = {}
     failed_genes = []
     for genome_name, genome_sequence in ref.items():
         for gene_name, gene_sequence in test.items():  # Loop over dictionary
-            if (
-                gene_sequence.lower() not in genome_sequence.lower()
-                and test_complement[gene_name].lower() not in genome_sequence.lower()
-            ):
-                failed_genes.append(gene_name)
-                valid = False
+            start = genome_sequence.lower().find(gene_sequence.lower())
+            if start == -1:
+                start = genome_sequence.lower().find(test_complement[gene_name].lower())
+                if start == -1:
+                    failed_genes.append(gene_name)
+                    continue
+            end = start + len(gene_sequence)
+            gene_coords[gene_name] = (start, end)
 
-    if not valid:
+    if failed_genes:
         print(f"Genes {failed_genes} were not found in reference genome")
     else:
         print("validation stage successful")
 
-    if not failed_genes:
-        failed_genes.append("All genes were found in the reference genome")
+    return gene_coords
 
-    return valid, failed_genes
+
+def find_hits_in_genes(
+    gene_coords: dict[str, tuple[int, int]], hits: list[tuple[int, int]]
+) -> defaultdict[str, list[tuple[int, int]]]:
+    hits_in_genes = defaultdict(list)
+    for gene, coords in gene_coords.items():
+        gene_start, gene_end = coords
+        for hit in hits:
+            hit_start, hit_end = hit
+            if gene_start <= hit_start and hit_end <= gene_end:
+                hits_in_genes[gene].append(hit)
+    return hits_in_genes
