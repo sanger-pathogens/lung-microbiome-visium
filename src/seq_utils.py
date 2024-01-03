@@ -1,6 +1,5 @@
 import re
 
-from Bio.Align import MultipleSeqAlignment
 from Bio.Seq import Seq
 from Bio.SeqUtils import gc_fraction
 
