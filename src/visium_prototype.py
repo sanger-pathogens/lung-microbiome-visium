@@ -150,7 +150,7 @@ def main() -> None:
             if start_coord:
                 filtered_kmers.append(tuple((start_coord, kmer)))
 
-        print(f"{len(filtered_kmers)} kmers passed filtering checking for presence in off-target db")
+        print(f"{len(filtered_kmers)} kmers passed filtering")
         for count, position_and_kmer in enumerate(filtered_kmers, 1):
             logging.info(f"checking {kmer} {count}/{len(filtered_kmers)}")
             print(f"{count}/{len(filtered_kmers)}")
