@@ -142,13 +142,15 @@ def main() -> None:
     primer_candidates = set()
     with open(args.log_file, "w") as file:
         print(f"{len(unique_kmers)} total kmers to check")
+        logging.info(f"checking {len(unique_kmers)} kmers")
         for count, kmer in enumerate(unique_kmers, 1):
-            logging.info(f"checking {kmer} {count}/{len(unique_kmers)}")
             start_coord = kmer_passes_filters(
                 kmer, args, on_target_genome, jelly_db_files, snp_dict
             )
             if start_coord:
                 filtered_kmers.append(tuple((start_coord, kmer)))
+        
+        logging.info(f"--------- checking filtered kmers ---------")
 
         print(f"{len(filtered_kmers)} kmers passed filtering")
         for count, position_and_kmer in enumerate(filtered_kmers, 1):
