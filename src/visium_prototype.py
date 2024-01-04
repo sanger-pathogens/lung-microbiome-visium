@@ -60,25 +60,25 @@ def get_coords_in_on_target_genome(
 
 
 def kmer_passes_filters(
-    kmer: namedtuple,
+    kmer_tuple: tuple,
     args: argparse.Namespace,
     on_target_genome: SeqIO.SeqRecord,
     jelly_db_files: list,
     snp_dict: dict,
 ) -> bool:
     # TODO pass in validated args
-    if not seq_has_base_at_position(kmer.kmer, args.position, args.base):
-        logging.info(f"kmer does not have target base: {kmer}")
+    if not seq_has_base_at_position(kmer_tuple.kmer, args.position, args.base):
+        logging.info(f"kmer does not have target base: {kmer_tuple.kmer}")
         return False
     if not gc_content_around_position_within_range(
-        kmer.kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
+        kmer_tuple.kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
     ):
-        logging.info(f"kmer does not have gc content within specified range: {kmer}")
+        logging.info(f"kmer does not have gc content within specified range: {kmer_tuple.kmer}")
         return False
 
-    start_coord, end_coord = get_coords_in_on_target_genome(kmer.kmer, on_target_genome)
+    start_coord, end_coord = get_coords_in_on_target_genome(kmer_tuple.kmer, on_target_genome)
     if start_coord == -1:
-        logging.info(f"kmer was not found in on-target seqeunces: {kmer}")
+        logging.info(f"kmer was not found in on-target seqeunces: {kmer_tuple.kmer}")
         return False
 
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
@@ -89,25 +89,25 @@ def kmer_passes_filters(
         args.green_zone_threshold,
         args.red_zone_threshold,
     ):
-        logging.info(f"kmer has too many snps: {kmer}")
+        logging.info(f"kmer has too many snps: {kmer_tuple.kmer}")
         return False
 
     return start_coord
 
 def kmer_not_in_off_target(
     start_and_kmer: tuple,
-    args: argparse.Namespace,
+    threads: int,
     jelly_db_files: list,
 ) -> bool:
     start_coord, kmer = start_and_kmer
-    kmer_off_target_hits = get_off_target_hits(args.threads, kmer, jelly_db_files)
+    kmer_off_target_hits = get_off_target_hits(threads, kmer, jelly_db_files)
     if kmer_off_target_hits:
         logging.info(
-            f"kmer failed as it was in off target(s) {kmer_off_target_hits} : {kmer}"
+            f"kmer failed as it was in off target(s) {kmer_off_target_hits} : {kmer.kmer}"
         )
         return False
 
-    logging.info(f"kmer with acceptable number of snps and no copies in the off targets found at {start_coord}: {kmer}")
+    logging.info(f"kmer with acceptable number of snps and no copies in the off targets found at {start_coord}: {kmer.kmer}")
     return True
 
 def get_unique_kmers(kmer_size: int, target_gene_file: str) -> list:
@@ -158,7 +158,7 @@ def main() -> None:
             logging.info(f"checking {position_and_kmer[1]} {count}/{len(filtered_kmers)}")
             print(f"{count}/{len(filtered_kmers)}")
             if kmer_not_in_off_target(
-                position_and_kmer, args, jelly_db_files
+                position_and_kmer, args.threads, jelly_db_files
             ):
                 primer_candidates.add(position_and_kmer[1])
 
