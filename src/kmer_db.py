@@ -7,14 +7,12 @@ import gzip
 from Bio import SeqIO
 
 def find_kmers(file:str, kmer:int):
-    '''Calculates the k-mer count in a fasta file.
+    '''
+    Retrieve the kmer, start position in the genome and sequence/gene of origin from sequences in the given multifasta file.
 
-    Parameters:
-        file (str): path to a fasta file to scan for k-mers.
-        kmer (int): k-mer length.
-
-    Returns:
-        dict: List of namedtuples in the pattern gene(kmer=kmer of specified length, start=start position in sequence)
+    :params file: path to a (gzipped) fasta file to scan for k-mers
+    :params kmer: kmer length
+    :returns: List of namedtuples in the pattern gene(kmer=kmer of specified length, start=start position in sequence, gene=gene name)
     '''
 
     kmerlist = []
