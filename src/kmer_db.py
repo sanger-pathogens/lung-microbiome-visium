@@ -45,8 +45,6 @@ def find_kmers(file:str, kmer:int):
 def generate_kmer_db(pickle_db_name, kmer_size, target_gene_file) -> None:
     print(f"generating pickle db of kmers from {target_gene_file}")
     kmer_list = find_kmers(target_gene_file, kmer_size)
-    print("writing pickle DB")
-    pickle_gen(kmer_list, pickle_db_name)
 
 #def pickle_gen(kmer_list: list, pickle_db_name: Path):
 #    """
