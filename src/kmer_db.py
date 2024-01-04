@@ -32,7 +32,7 @@ def find_kmers(file:str, kmer:int):
                     kmerlist.append(kmer_tuple(k, i, gene))
                 seq = ""
         else:
-            seq += line.replace("*","")
+            seq += line
     # Count last sequence mercat had this but im scared to delete but seems to just count last gene twice?
     #for i in range((len(seq) - kmer) + 1):
     #    k = seq[i:i+kmer]
