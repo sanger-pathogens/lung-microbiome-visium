@@ -3,10 +3,11 @@
 import argparse
 import logging
 from pathlib import Path
+from collections import namedtuple
 
 from Bio import AlignIO, SeqIO
 
-from kmer_db import generate_kmer_db, retrieve_seq_by_count_from_pickle
+from kmer_db import generate_kmer_db, retrieve_seq_by_count_from_pickle, find_kmers
 from off_target import get_off_target_hits
 from parse_arguments import parse_arguments
 from seq_utils import (
@@ -59,24 +60,23 @@ def get_coords_in_on_target_genome(
 
 
 def kmer_passes_filters(
-    kmer: str,
+    kmer: namedtuple,
     args: argparse.Namespace,
     on_target_genome: SeqIO.SeqRecord,
     jelly_db_files: list,
     snp_dict: dict,
 ) -> bool:
     # TODO pass in validated args
-    if not seq_has_base_at_position(kmer, args.position, args.base):
+    if not seq_has_base_at_position(kmer.kmer, args.position, args.base):
         logging.info(f"kmer does not have target base: {kmer}")
         return False
-
     if not gc_content_around_position_within_range(
-        kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
+        kmer.kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
     ):
         logging.info(f"kmer does not have gc content within specified range: {kmer}")
         return False
 
-    start_coord, end_coord = get_coords_in_on_target_genome(kmer, on_target_genome)
+    start_coord, end_coord = get_coords_in_on_target_genome(kmer.kmer, on_target_genome)
     if start_coord == -1:
         logging.info(f"kmer was not found in on-target seqeunces: {kmer}")
         return False
@@ -107,7 +107,7 @@ def kmer_not_in_off_target(
         )
         return False
 
-    logging.info(f"kmer with acceptable number of snps found at {start_coord}: {kmer}")
+    logging.info(f"kmer with acceptable number of snps and no copies in the off targets found at {start_coord}: {kmer}")
     return True
 
 def get_unique_kmers(kmer_size: int, target_gene_file: str) -> list:
@@ -135,8 +135,8 @@ def main() -> None:
             ref_id = open(args.msa_file).readline().replace(">", "").rstrip()
         alignment = AlignIO.read(args.msa_file, "fasta")
         snp_dict = generate_snp_dict_for_msa(alignment, ref_id)
-    
-    unique_kmers = get_unique_kmers(args.kmer_size, args.target_gene_file)
+
+    unique_kmers = find_kmers(args.target_gene_file, args.kmer_size)
 
     filtered_kmers = []
     primer_candidates = set()
@@ -153,13 +153,14 @@ def main() -> None:
         logging.info(f"--------- checking filtered kmers ---------")
 
         print(f"{len(filtered_kmers)} kmers passed filtering")
+
         for count, position_and_kmer in enumerate(filtered_kmers, 1):
-            logging.info(f"checking {kmer} {count}/{len(filtered_kmers)}")
+            logging.info(f"checking {position_and_kmer[1]} {count}/{len(filtered_kmers)}")
             print(f"{count}/{len(filtered_kmers)}")
             if kmer_not_in_off_target(
                 position_and_kmer, args, jelly_db_files
             ):
-                primer_candidates.add(kmer)
+                primer_candidates.add(position_and_kmer[1])
 
     with open(args.results_file, "w") as f:
         logging.info(f"Writing primer candidates to file: {args.results_file}")
