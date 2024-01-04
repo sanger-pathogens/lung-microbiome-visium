@@ -3,8 +3,8 @@ from Bio import SeqIO
 from pathlib import Path
 import argparse
 
-def count_jellyfish(reference_genome: Path, args: argparse.Namespace):
-    jellyfish.MerDNA.k(args.kmer_size)
+def count_jellyfish(reference_genome: Path, kmer_size: int):
+    jellyfish.MerDNA.k(kmer_size)
     h = jellyfish.HashCounter(1024, 5)
     fasta_sequences = SeqIO.parse(open(reference_genome),'fasta')
     for fasta in fasta_sequences:
