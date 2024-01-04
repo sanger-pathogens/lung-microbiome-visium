@@ -84,13 +84,14 @@ def kmer_passes_filters(
 
     kmer_on_target_hits = find_hits_in_on_target_genome(kmer, on_target_genome)
     kmer_hits_in_genes = find_hits_in_genes(gene_coords, kmer_on_target_hits)
-    if not kmer_hits_in_genes:
+    if len(kmer_hits_in_genes) == 0:
         logging.info(f"kmer was not found in on-target seqeunces: {kmer}")
         return False
-    if len(kmer_hits_in_genes) > 1:
+    elif len(kmer_hits_in_genes) > 1:
         logging.info(f"kmer found in multiple genes: {kmer}")
         return False
-    [(target_gene, kmer_hits_in_target_gene)] = kmer_hits_in_genes.items()
+    else:
+        [(target_gene, kmer_hits_in_target_gene)] = kmer_hits_in_genes.items()
     if len(kmer_hits_in_target_gene) < len(kmer_on_target_hits):
         logging.info(f"kmer found outside genes: {kmer}")
         return False
