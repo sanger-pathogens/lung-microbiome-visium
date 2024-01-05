@@ -8,39 +8,49 @@ from Bio import SeqIO
 
 def find_kmers(file:str, kmer:int):
     '''
-    Retrieve the kmer, start position in the genome and sequence/gene of origin from sequences in the given multifasta file.
+    Retrieve the kmer, and start positions in a given string sequence.
 
-    :params file: path to a (gzipped) fasta file to scan for k-mers
+    :params seq: string sequence to be queried
     :params kmer: kmer length
-    :returns: List of namedtuples in the pattern gene(kmer=kmer of specified length, start=start position in sequence, gene=gene name)
+    :returns: Dict of Kmers as keys and their start positions as values (normally one can be multiple)
+    '''
+
+    kmerdict= {}
+    
+    seq_records = SeqIO.parse(file, 'fasta')
+
+    for record in seq_records:
+        # count k-mers
+        for i in range((len(record.seq) - kmer) + 1):
+            k = str(record.seq[i:i+kmer])
+            if k not in kmerdict:
+                kmerdict[k] = i
+            else:
+                kmerdict.update({k: i})
+
+    return kmerdict
+
+def convert_to_named_tuples(kmer_dict: dict):
+    '''
+    Take in a kmer dictionary of kmer as key and start positions as values
+
+    :params Dict: kmer dict of kmer : start positions
+    :returns: List of namedtuples in the pattern 
+    (kmer=kmer of specified length, start=start position in sequence, gene=gene name, count=total count)
     '''
 
     kmerlist = []
-    kmer_tuple = namedtuple("kmers_tuple", ("kmer", "start", "gene"))
-    
-    f = gzip.open(file, 'rt') if file.endswith('.gz') else open(file, 'r')
 
-    seq = ""
-    for line in f:
-        line = line.strip()
-        if line.startswith(">"):
-            gene = line.split(" ")[0][1:]
-            if seq:
-                # count k-mers
-                for i in range((len(seq) - kmer) + 1):
-                    k = seq[i:i+kmer]
-                    kmerlist.append(kmer_tuple(k, i, gene))
-                seq = ""
+    kmer_tuple = namedtuple("kmers_tuple", ("kmer", "start", "gene", "count"))
+    for kmer,start in kmer_dict.items():
+        if type(start) == int:
+            count = 1
         else:
-            seq += line
-    # Count last sequence mercat had this but im scared to delete but seems to just count last gene twice?
-    #for i in range((len(seq) - kmer) + 1):
-    #    k = seq[i:i+kmer]
-    #    kmerlist.append(kmer_tuple(k, i))
-
-    f.close()
+            count = len(start)
+        kmerlist.append(kmer_tuple(kmer, start, "gene", count))
 
     return kmerlist
+
 
 def generate_kmer_db(pickle_db_name, kmer_size, target_gene_file) -> None:
     print(f"generating pickle db of kmers from {target_gene_file}")

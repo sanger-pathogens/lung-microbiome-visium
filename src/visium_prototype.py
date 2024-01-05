@@ -7,7 +7,7 @@ from collections import namedtuple
 
 from Bio import AlignIO, SeqIO
 
-from kmer_db import generate_kmer_db, retrieve_seq_by_count_from_pickle, find_kmers
+from kmer_db import generate_kmer_db, retrieve_seq_by_count_from_pickle, find_kmers, convert_to_named_tuples
 from off_target import get_off_target_hits
 from parse_arguments import parse_arguments
 from seq_utils import (
@@ -110,7 +110,7 @@ def kmer_not_in_off_target(
     logging.info(f"kmer with acceptable number of snps and no copies in the off targets found at {start_coord}: {kmer.kmer}")
     return True
 
-def get_unique_kmers(kmer_size: int, target_gene_file: str) -> list:
+def get_sorted_kmers(kmer_size: int, target_gene_file: str) -> list:
     # move to kmer db?
     pickle_db_name = Path(target_gene_file).with_suffix(".pickle")
     if not Path(pickle_db_name).is_file():
@@ -136,14 +136,16 @@ def main() -> None:
         alignment = AlignIO.read(args.msa_file, "fasta")
         snp_dict = generate_snp_dict_for_msa(alignment, ref_id)
 
-    unique_kmers = find_kmers(args.target_gene_file, args.kmer_size)
+    kmers_dict = find_kmers(args.target_gene_file, args.kmer_size)
+
+    sorted_kmers = convert_to_named_tuples(kmers_dict)
 
     filtered_kmers = []
     primer_candidates = set()
     with open(args.log_file, "w") as file:
-        print(f"{len(unique_kmers)} total kmers to check")
-        logging.info(f"checking {len(unique_kmers)} kmers")
-        for count, kmer in enumerate(unique_kmers, 1):
+        print(f"{len(sorted_kmers)} total kmers to check")
+        logging.info(f"checking {len(sorted_kmers)} kmers")
+        for count, kmer in enumerate(sorted_kmers, 1):
             start_coord = kmer_passes_filters(
                 kmer, args, on_target_genome, jelly_db_files, snp_dict
             )
