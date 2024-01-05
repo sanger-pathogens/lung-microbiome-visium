@@ -53,7 +53,6 @@ def gc_content_around_position_within_range(
     return False
 
 
-# TODO We could probably make use of https://pyinterval.readthedocs.io/en/latest/guide.html to simplify the logic of creating zones
 def find_subsequences(seq: str, ref: str) -> list[tuple[int, int]]:
     """
     Return coordinates of occurrences of the given seq in the given reference
