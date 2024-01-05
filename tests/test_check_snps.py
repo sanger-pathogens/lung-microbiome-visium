@@ -95,6 +95,12 @@ def test_get_snps(test_msa, test_ref_position_list):
     assert output == ("4", 1)
 
 
+def test_get_hits_with_acceptable_snps(snp_dict_from_snp_file):
+    hits = [(2, 5), (1, 5)]
+    result = get_hits_with_acceptable_snps(hits, snp_dict_from_snp_file, (1, 3), 0, 1)
+    assert result == [(2, 5)]
+
+
 def test_snps_allowed(snp_dict_from_snp_file):
     kmer_range = (2, 5)
     red_zone = (1, 3)

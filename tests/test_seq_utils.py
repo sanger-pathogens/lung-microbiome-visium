@@ -60,5 +60,9 @@ def test_gc_content_around_position_within_range():
     assert output == True
 
 
-def test_find_subsequence():
-    assert find_subsequence("AGT", "CTAGTGG") == (2, 5)
+def test_find_subsequences():
+    assert find_subsequences("AGT", "CTAGTGG") == [(2, 5)]
+    assert find_subsequences("ATCG", "ATCGATCG") == [(0, 4), (4, 8)]
+    # overlapping
+    assert find_subsequences("ATA", "ATATA") == [(0, 3), (2, 5)]
+    assert find_subsequences("ATA", "ATCG") == []
