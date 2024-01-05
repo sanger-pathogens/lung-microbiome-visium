@@ -1,4 +1,4 @@
-from collections import Counter, namedtuple
+from collections import Counter, namedtuple, defaultdict
 from pathlib import Path
 import pickle
 import logging
@@ -14,19 +14,15 @@ def find_kmers(file:str, kmer:int):
     :params kmer: kmer length
     :returns: Dict of Kmers as keys and their start positions as values (normally one can be multiple)
     '''
+    kmerdict = defaultdict(list)
 
-    kmerdict= {}
-    
     seq_records = SeqIO.parse(file, 'fasta')
 
     for record in seq_records:
         # count k-mers
         for i in range((len(record.seq) - kmer) + 1):
             k = str(record.seq[i:i+kmer])
-            if k not in kmerdict:
-                kmerdict[k] = i
-            else:
-                kmerdict.update({k: i})
+            kmerdict[k].append(i)
 
     return kmerdict
 
@@ -43,11 +39,7 @@ def convert_to_named_tuples(kmer_dict: dict):
 
     kmer_tuple = namedtuple("kmers_tuple", ("kmer", "start", "gene", "count"))
     for kmer,start in kmer_dict.items():
-        if type(start) == int:
-            count = 1
-        else:
-            count = len(start)
-        kmerlist.append(kmer_tuple(kmer, start, "gene", count))
+        kmerlist.append(kmer_tuple(kmer, ','.join(str(start)), "gene", len(start)))
 
     return kmerlist
 
