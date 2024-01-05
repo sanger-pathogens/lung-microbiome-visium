@@ -22,7 +22,7 @@ def query_jellyfish(kmer_db: Path, kmer: str):
     :returns: number of times kmer was found in kmer_db (0 = not found)
     """
     qf = jellyfish.QueryMerFile(str(kmer_db))
-    mer = jellyfish.MerDNA(kmer)
+    mer = jellyfish.MerDNA(str(kmer))
     mer.canonicalize()
     if qf[mer] != 0:
         return [kmer_db.stem, qf[mer]]
