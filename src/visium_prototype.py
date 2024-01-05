@@ -137,9 +137,12 @@ def main() -> None:
     args = parse_arguments()
     set_up_logging(args.log_file)
     on_target_genome = SeqIO.read(args.on_target_genome_file, "fasta")
-    gene_coords = find_genes_in_reference(
-        args.target_gene_file, args.on_target_genome_file
-    )
+    try:
+        gene_coords = find_genes_in_reference(
+            args.target_gene_file, args.on_target_genome_file
+        )
+    except GeneNotFoundError as e:
+        logging.error(str(e.value))
     jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
     if args.snp_file:
         snp_dict = get_snp_dict_from_file(args.snp_file)

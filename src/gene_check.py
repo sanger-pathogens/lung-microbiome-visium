@@ -2,6 +2,8 @@ from collections import defaultdict
 
 from Bio.Seq import Seq
 
+from exceptions import GeneNotFoundError
+
 
 def get_genes(test_gene_file):
     """
@@ -85,7 +87,9 @@ def find_genes_in_reference(
             gene_coords[gene_name] = (start, end)
 
     if failed_genes:
-        print(f"Genes {failed_genes} were not found in reference genome")
+        raise GeneNotFoundError(
+            f"Genes {failed_genes} were not found in reference genome"
+        )
     else:
         print("validation stage successful")
 

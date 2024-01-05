@@ -17,14 +17,13 @@ def test_reverse_complement():
     assert result == {"Name": "atatataaattttttttCCCC"}
 
 
-def test_find_genes_in_reference_not_all_found(capsys):
-    result = find_genes_in_reference("./test_genes.fa", "./test.fa")
-    captured = capsys.readouterr()
+def test_find_genes_in_reference_not_all_found():
+    with pytest.raises(GeneNotFoundError) as e:
+        find_genes_in_reference("./test_genes.fa", "./test.fa")
     assert (
-        captured.out
-        == "Genes ['not_there', 'also_not_there'] were not found in reference genome\n"
+        str(e.value)
+        == "Genes ['not_there', 'also_not_there'] were not found in reference genome"
     )
-    assert result == {"MAB_0416c": (0, 675), "MAB_3891c": (720, 1371)}
 
 
 def test_find_genes_in_reference_all_found(capsys):
