@@ -85,6 +85,9 @@ def get_hits_with_acceptable_snps(
     red_zone_threshold: int,
 ) -> list[tuple[int, int]]:
     acceptable_hits = []
+    """
+    Takes a list of kmer coords and returns those that have SNPS within the given thresholds
+    """
     for hit in hits:
         if snps_allowed(
             hit,

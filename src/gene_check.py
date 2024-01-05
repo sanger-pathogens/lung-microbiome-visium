@@ -68,6 +68,9 @@ def find_genes_in_reference(
     Parameters:
         - test_gene_file (str): Path to the file containing genes being tested.
         - reference_genome (str): Path to the file containing the reference genome.
+
+    Raises:
+        - GeneNotFoundError if any genes can't be found in the reference
     """
     test = get_genes(test_gene_file)
     ref = get_genes(reference_genome_file)
@@ -99,6 +102,9 @@ def find_genes_in_reference(
 def find_hits_in_genes(
     gene_coords: dict[str, tuple[int, int]], hits: list[tuple[int, int]]
 ) -> defaultdict[str, list[tuple[int, int]]]:
+    """
+    Takes a list of hit coords and finds those within provided gene coords, returns dict of genes with hits
+    """
     hits_in_genes = defaultdict(list)
     for gene, coords in gene_coords.items():
         gene_start, gene_end = coords
