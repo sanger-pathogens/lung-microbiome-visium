@@ -58,6 +58,7 @@ def find_subsequences(seq: str, ref: str) -> list[tuple[int, int]]:
     Return coordinates of occurrences of the given seq in the given reference
     """
     hits = []
+    # lookahead used to find overlapping hits
     for hit in re.finditer(f"(?=({seq.lower()}))", ref.lower()):
         hits.append((hit.start(), hit.start() + len(seq)))
     return hits
