@@ -40,6 +40,6 @@ def convert_to_named_tuples(kmer_dict: dict, gene_start_coord: int, gene_name: s
             coords.append(
                 (gene_start_coord + start, gene_start_coord + start + len(kmer))
             )
-        kmerlist.append(kmer_tuple(kmer, coords, gene_name, len(coords), []))
+        kmerlist.append(kmer_tuple(kmer.upper(), coords, gene_name, len(coords), []))
 
     return kmerlist

@@ -15,7 +15,7 @@ def seq_has_base_at_position(seq: str, position: int, base: str) -> bool:
     """
     Return true if seq has the given base, e.g. T, in given position, e.g. 25 and false if not
     """
-    if seq[position] == base:
+    if seq[position].upper() == base.upper():
         return True
     return False
 
