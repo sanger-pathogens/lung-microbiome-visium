@@ -41,5 +41,4 @@ def query_jellyfish_from_table(kmer: str, h: dict):
     mer = jellyfish.MerDNA(str(kmer))
     mer.canonicalize()
     if h[mer] != 0:
-        print(h[mer])
         return h[mer]
