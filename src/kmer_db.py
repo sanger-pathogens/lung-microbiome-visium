@@ -1,8 +1,4 @@
-from collections import Counter, namedtuple, defaultdict
-from pathlib import Path
-import pickle
-import logging
-import gzip
+from collections import namedtuple, defaultdict
 
 
 def find_kmers(seq: str, kmer_size: int):
