@@ -47,36 +47,3 @@ def convert_to_named_tuples(kmer_dict: dict, gene_start_coord: int, gene_name: s
         kmerlist.append(kmer_tuple(kmer, coords, gene_name, len(coords), []))
 
     return kmerlist
-
-
-def generate_kmer_db(pickle_db_name, kmer_size, target_gene_file) -> None:
-    print(f"generating pickle db of kmers from {target_gene_file}")
-    kmer_list = find_kmers(target_gene_file, kmer_size)
-
-
-# def pickle_gen(kmer_list: list, pickle_db_name: Path):
-#    """
-#    Create pickled dictionary of kmer counts from a given kmer list
-#
-#    It is much quicker to regenerate kmer_list from a pickle file.
-#    Dictionary saved to pickle_db_name path.
-#    Note: kmer counts now inform whether kmers appear in > 1 gene/target sequence
-#    """
-#    with open(pickle_db_name, "wb") as pickle_file:
-#        pickle.dump(kmer_list, pickle_file)
-#    logging.info(f"{pickle_db_name} was brined to perfection")
-
-
-def retrieve_seq_by_count_from_pickle(pickle_db_name: Path, count: int) -> dict:
-    """
-    Load list of kmers from pickle file at path pickle_db_name
-
-    Helpful for skipping generation of kmers from scratch.
-    """
-    pickled_kmers = []
-    with open(pickle_db_name, "rb") as f:
-        load_dict = pickle.load(f)
-        for key, value in load_dict.items():
-            if value == count:
-                pickled_kmers.append(key)
-    return pickled_kmers

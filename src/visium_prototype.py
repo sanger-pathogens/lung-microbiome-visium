@@ -14,8 +14,6 @@ from check_snps import (
 )
 from gene_check import find_genes_in_reference
 from kmer_db import (
-    generate_kmer_db,
-    retrieve_seq_by_count_from_pickle,
     find_kmers,
     convert_to_named_tuples,
 )
@@ -173,18 +171,6 @@ def kmer_not_in_off_target(
         f"kmer with acceptable number of snps and no copies in the off targets found at {kmer.accepted_hits}: {kmer.kmer}"
     )
     return True
-
-
-def get_sorted_kmers(kmer_size: int, target_gene_file: str) -> list:
-    # move to kmer db?
-    pickle_db_name = Path(target_gene_file).with_suffix(".pickle")
-    if not Path(pickle_db_name).is_file():
-        generate_kmer_db(pickle_db_name, kmer_size, target_gene_file)
-    else:
-        print(
-            f"using pre-generated pickle file containing db of kmers {pickle_db_name}"
-        )
-    return retrieve_seq_by_count_from_pickle(pickle_db_name, 1)
 
 
 def main() -> None:
