@@ -8,6 +8,7 @@ def count_jellyfish(reference_genome: Path, kmer_size: int, hash_size: int, bits
     """
     hash size 1024, bits 5
     """
+    print("calculating hash table for reference genome")
     jellyfish.MerDNA.k(kmer_size)
     h = jellyfish.HashCounter(hash_size, bits)
     mers = jellyfish.string_mers(str(reference_genome.seq))
@@ -40,4 +41,5 @@ def query_jellyfish_from_table(kmer: str, h: dict):
     mer = jellyfish.MerDNA(str(kmer))
     mer.canonicalize()
     if h[mer] != 0:
+        print(h[mer])
         return h[mer]
