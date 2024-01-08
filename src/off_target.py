@@ -5,14 +5,14 @@ from pathlib import Path
 from tqdm import tqdm
 
 import istarmap
-from jellyfish_utils import query_jellyfish
+from jellyfish_utils import query_jellyfish_from_file
 
 
 def get_off_target_hits(threads: str, kmer: str, jelly_db_files: list) -> list:
     position_in_off_target = []
     with Pool(threads) as pool:
         for result in tqdm(
-            pool.istarmap(query_jellyfish, zip(jelly_db_files, repeat(kmer.kmer))),
+            pool.istarmap(query_jellyfish_from_file, zip(jelly_db_files, repeat(kmer.kmer))),
             total=len(jelly_db_files),
         ):
             position_in_off_target.append(result)

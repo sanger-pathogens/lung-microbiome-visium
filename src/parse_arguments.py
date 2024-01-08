@@ -72,6 +72,7 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--msa_file",
+        default="/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln",
         help="Multiple sequence alignment from pangenome analysis pipeline",
     )
     parser.add_argument("--ref_id", help="Reference ID in MSA file")
