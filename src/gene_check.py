@@ -1,4 +1,8 @@
+from collections import namedtuple
+
 from Bio.Seq import Seq
+
+from exceptions import GeneNotFoundError
 
 
 def get_genes(test_gene_file):
@@ -55,38 +59,43 @@ def reverse_complement(my_dict):
     return new_dict
 
 
-def gene_presence_check(test_gene_file, reference_genome_file):
+def find_genes_in_reference(
+    test_gene_file: str, reference_genome_file: str
+) -> namedtuple:
     """
-    This function compares genes from a test file to a reference genome file using the get_genome_and_genes function.
+    This function finds genes from a test file in a reference genome file using the get_genes function and returns a list of named tuples of gene names, sequences and coordinates.
 
     Parameters:
         - test_gene_file (str): Path to the file containing genes being tested.
         - reference_genome (str): Path to the file containing the reference genome.
 
     Raises:
-        - ValueError if any genes are invalid, returns true if all valid
+        - GeneNotFoundError if any genes can't be found in the reference
     """
     test = get_genes(test_gene_file)
     ref = get_genes(reference_genome_file)
     test_complement = reverse_complement(test)
-    valid = True
 
+    gene_tuple = namedtuple("gene_tuple", ("name", "seq", "start_coord", "end_coord"))
+
+    genes = []
     failed_genes = []
     for genome_name, genome_sequence in ref.items():
         for gene_name, gene_sequence in test.items():  # Loop over dictionary
-            if (
-                gene_sequence.lower() not in genome_sequence.lower()
-                and test_complement[gene_name].lower() not in genome_sequence.lower()
-            ):
-                failed_genes.append(gene_name)
-                valid = False
+            start = genome_sequence.lower().find(gene_sequence.lower())
+            if start == -1:
+                start = genome_sequence.lower().find(test_complement[gene_name].lower())
+                if start == -1:
+                    failed_genes.append(gene_name)
+                    continue
+            end = start + len(gene_sequence)
+            genes.append(gene_tuple(gene_name, gene_sequence, start, end))
 
-    if not valid:
-        print(f"Genes {failed_genes} were not found in reference genome")
+    if failed_genes:
+        raise GeneNotFoundError(
+            f"Genes {failed_genes} were not found in reference genome"
+        )
     else:
         print("validation stage successful")
 
-    if not failed_genes:
-        failed_genes.append("All genes were found in the reference genome")
-
-    return valid, failed_genes
+    return genes
