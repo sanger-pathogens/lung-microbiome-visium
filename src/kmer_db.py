@@ -1,70 +1,45 @@
-from collections import Counter
-import logging
-from pathlib import Path
-import pickle
-
-import kcounter
-from Bio import SeqIO
+from collections import namedtuple, defaultdict
 
 
-def generate_kmer_db(pickle_db_name, kmer_size, target_gene_file) -> None:
-    print(f"generating pickle db of kmers from {target_gene_file}")
-    kmer_dict = generate_multifasta_kmer_dict(kmer_size, target_gene_file)
-    kmers_for_db = get_kmers_from_multifasta_kmer_dict(kmer_dict)
-    print("writing pickle DB")
-    pickle_gen(kmers_for_db, pickle_db_name)
-
-
-def generate_multifasta_kmer_dict(kmer_length: int, fasta: Path) -> dict[dict]:
+def find_kmers(seq: str, kmer_size: int):
     """
-    Create dictionary of kmer counts for kmers of a given length from the given (multi)fasta
+    Retrieve the kmer, and start positions in a given string sequence.
+
+    :params seq: string sequence to be queried
+    :params kmer_size: kmer length
+    :returns: Dict of Kmers as keys and their start positions as values (normally one can be multiple)
     """
-    record_kmer_dict = {}
-    with open(fasta) as f:
-        seq_records = SeqIO.parse(f, "fasta")
-        for record in seq_records:
-            record_kmers = kcounter.count_kmers(str(record.seq), kmer_length)
-            record_kmer_dict[record.id] = record_kmers
-    return record_kmer_dict
+    kmerdict = defaultdict(list)
+
+    # count k-mers
+    for i in range((len(seq) - kmer_size) + 1):
+        k = seq[i : i + kmer_size]
+        kmerdict[k].append(i)
+
+    return kmerdict
 
 
-def get_kmers_from_multifasta_kmer_dict(kmer_dict: dict) -> list:
+def convert_to_named_tuples(kmer_dict: dict, gene_start_coord: int, gene_name: str):
     """
-    Return list of kmers from kmer dictionary
+    Take in a kmer dictionary of kmer as key and start positions as values
 
-    Note: includes kmers with within-gene counts > 1
+    :params kmer_dict: kmer dict of kmer : start positions
+    :params gene_start_coord: start coord of gene that kmers are within
+    :returns: List of namedtuples in the pattern
+    (kmer=kmer of specified length, coords=coords of kmer occurrences, gene=gene name, count=total count, accepted_hits=list to be filled with coords of accepted kmer occurrences)
     """
-    kmers = []
-    for seq_id, kmer_dict_for_seq_id in kmer_dict.copy().items():
-        for kmer, count in kmer_dict_for_seq_id.items():
-            kmers.append(kmer)
-    return kmers
 
+    kmerlist = []
 
-def pickle_gen(kmer_list: list, pickle_db_name: Path):
-    """
-    Create pickled dictionary of kmer counts from a given kmer list
+    kmer_tuple = namedtuple(
+        "kmers_tuple", ("kmer", "coords", "gene", "count", "accepted_hits")
+    )
+    for kmer, starts in kmer_dict.items():
+        coords = []
+        for start in starts:
+            coords.append(
+                (gene_start_coord + start, gene_start_coord + start + len(kmer))
+            )
+        kmerlist.append(kmer_tuple(kmer, coords, gene_name, len(coords), []))
 
-    It is much quicker to regenerate kmer_list from a pickle file.
-    Dictionary saved to pickle_db_name path.
-    Note: kmer counts now inform whether kmers appear in > 1 gene/target sequence
-    """
-    kmer_dict = dict(Counter(kmer_list))
-    with open(pickle_db_name, "wb") as pickle_file:
-        pickle.dump(kmer_dict, pickle_file)
-    logging.info(f"{pickle_db_name} was brined to perfection")
-
-
-def retrieve_seq_by_count_from_pickle(pickle_db_name: Path, count: int) -> dict:
-    """
-    Load list of kmers from pickle file at path pickle_db_name
-
-    Helpful for skipping generation of kmers from scratch.
-    """
-    pickled_kmers = []
-    with open(pickle_db_name, "rb") as f:
-        load_dict = pickle.load(f)
-        for key, value in load_dict.items():
-            if value == count:
-                pickled_kmers.append(key)
-    return pickled_kmers
+    return kmerlist

@@ -1,0 +1,2 @@
+class GeneNotFoundError(Exception):
+    pass
