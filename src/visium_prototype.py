@@ -17,6 +17,7 @@ from seq_utils import (
     find_subsequence,
 )
 from check_snps import get_snp_dict_from_file, generate_snp_dict_for_msa, snps_allowed
+from jellyfish_utils import count_jellyfish, query_jellyfish_from_table
 
 
 def validate_red_zone(start: int, end: int, kmer_size: int) -> tuple[int, int]:
@@ -49,7 +50,7 @@ def set_up_logging(log_file) -> None:
     )
 
 
-def get_coords_in_on_target_genome(
+def check_on_target_genome(
     kmer: str, genome: SeqIO.SeqRecord
 ) -> tuple[int, int]:
     start, end = find_subsequence(kmer, genome.seq)
@@ -62,9 +63,9 @@ def get_coords_in_on_target_genome(
 def kmer_passes_filters(
     kmer_tuple: tuple,
     args: argparse.Namespace,
-    on_target_genome: SeqIO.SeqRecord,
     jelly_db_files: list,
     snp_dict: dict,
+    on_target_jelly_hash: dict,
 ) -> bool:
     # TODO pass in validated args
     if not seq_has_base_at_position(kmer_tuple.kmer, args.position, args.base):
@@ -76,14 +77,15 @@ def kmer_passes_filters(
         logging.info(f"kmer does not have gc content within specified range: {kmer_tuple.kmer}")
         return False
 
-    start_coord, end_coord = get_coords_in_on_target_genome(kmer_tuple.kmer, on_target_genome)
-    if start_coord == -1:
+    on_target_hit = query_jellyfish_from_table(kmer_tuple.kmer, on_target_jelly_hash)
+    if on_target_hit != kmer_tuple.count:
         logging.info(f"kmer was not found in on-target seqeunces: {kmer_tuple.kmer}")
         return False
 
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
     if not snps_allowed(
-        (start_coord, end_coord),
+        kmer_tuple.start,
+        args.kmer_size,
         snp_dict,
         red_zone,
         args.green_zone_threshold,
@@ -126,6 +128,7 @@ def main() -> None:
     args = parse_arguments()
     set_up_logging(args.log_file)
     on_target_genome = SeqIO.read(args.on_target_genome_file, "fasta")
+    on_target_jelly_hash = count_jellyfish(on_target_genome, args.kmer_size, 1024, 5)
     jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
     if args.snp_file:
         snp_dict = get_snp_dict_from_file(args.snp_file)
@@ -147,7 +150,7 @@ def main() -> None:
         logging.info(f"checking {len(sorted_kmers)} kmers")
         for count, kmer in enumerate(sorted_kmers, 1):
             start_coord = kmer_passes_filters(
-                kmer, args, on_target_genome, jelly_db_files, snp_dict
+                kmer, args, jelly_db_files, snp_dict, on_target_jelly_hash
             )
             if start_coord:
                 filtered_kmers.append(tuple((start_coord, kmer)))
