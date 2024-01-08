@@ -88,7 +88,7 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
 
         print(f"{len(sorted_kmers)} total kmers to check")
         logging.info(f"checking {len(sorted_kmers)} kmers")
-        for count, kmer in enumerate(sorted_kmers, 1):
+        for kmer in sorted_kmers:
             if kmer_passes_filters(
                 kmer, args, on_target_genome, jelly_db_files, snp_dict
             ):
