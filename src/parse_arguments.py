@@ -8,37 +8,45 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--target_gene_file",
-        default="MAB_genes.fa",
         help="A file containing a set of target genes in multi fasta format.",
     )
     parser.add_argument(
         "--on_target_genome_file",
-        default="M_ab.fa",
         help="A reference genome for your target organism to verify position of target gene.",
     )
     parser.add_argument(
-        "--kmer_size", default=50, help="Specified length of kmer (default = 50)"
+        "--kmer_size",
+        default=50,
+        type=int,
+        help="Specified length of kmer (default = 50)"
     )
     parser.add_argument(
         "--position",
+        # TODO Should we make this position a 1-based index (like we have for the red_zone and genomic coords in general)
         default=24,
+        type=int,
         help="Position for targeted base (usually the halfway point of the probe)",
     )
     parser.add_argument(
-        "--base", default="T", help="Base used as target in chosen position in probe"
+        "--base",
+        default="T",
+        help="Base used as target in chosen position in probe"
     )
     parser.add_argument(
         "--gc_min",
         default=44,
+        type=float,
         help="Minimum allowed GC %% on either side of the chosen base",
     )
     parser.add_argument(
         "--gc_max",
         default=72,
+        type=float,
         help="Maximum allowed GC %% on either side of the chosen base",
     )
     parser.add_argument(
-        "--snp_file", help="Optional file containing SNP locations in provided MSA"
+        "--snp_file",
+        help="Optional file containing SNP locations in provided MSA"
     )
     parser.add_argument(
         "--red_zone_start",
@@ -76,12 +84,17 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--threads",
         default=16,
+        type=int,
         help="How many parallel processes to use to query jellyfish databases",
     )
     parser.add_argument(
-        "--log_file", default="run.log", help="File to output kmer comparison log"
+        "--log_file",
+        default="run.log",
+        help="File to output kmer comparison log"
     )
     parser.add_argument(
-        "--results_file", default="kmer_results.txt", help="File to output results"
+        "--results_file",
+        default="kmer_results.txt",
+        help="File to output results"
     )
     return parser.parse_args()

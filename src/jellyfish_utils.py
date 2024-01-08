@@ -3,10 +3,11 @@ from Bio import SeqIO
 from pathlib import Path
 import argparse
 
+
 def count_jellyfish(reference_genome: Path, kmer_size: int, hash_size: int, bits: int):
-    '''
+    """
     hash size 1024, bits 5
-    '''
+    """
     jellyfish.MerDNA.k(kmer_size)
     h = jellyfish.HashCounter(hash_size, bits)
     mers = jellyfish.string_mers(str(reference_genome.seq))
