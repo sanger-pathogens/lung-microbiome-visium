@@ -9,19 +9,34 @@ def test_reverse_complement():
     assert output == "GCAT"
 
 
-def test_seq_has_base_at_position():
+def test_seq_has_base_at_position_same_case():
     kmer = "AT"
     output = seq_has_base_at_position(kmer, position=1, base="T")
     assert output is True
-    kmer = "GC"
+    kmer = "TA"
     output = seq_has_base_at_position(kmer, position=1, base="T")
     assert output is False
-    kmer = "AG"
-    output = seq_has_base_at_position(kmer, position=1, base="T")
+    kmer = "at"
+    output = seq_has_base_at_position(kmer, position=1, base="t")
+    assert output is True
+    kmer = "ta"
+    output = seq_has_base_at_position(kmer, position=1, base="t")
     assert output is False
-    kmer = "GT"
+
+
+def test_seq_has_base_at_position_different_case():
+    kmer = "AT"
+    output = seq_has_base_at_position(kmer, position=1, base="t")
+    assert output is True
+    kmer = "TA"
+    output = seq_has_base_at_position(kmer, position=1, base="t")
+    assert output is False
+    kmer = "at"
     output = seq_has_base_at_position(kmer, position=1, base="T")
     assert output is True
+    kmer = "ta"
+    output = seq_has_base_at_position(kmer, position=1, base="T")
+    assert output is False
 
 
 # TODO Parameterise this function?
