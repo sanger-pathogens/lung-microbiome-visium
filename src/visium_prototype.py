@@ -172,7 +172,7 @@ def format_seq_records(kmer_candidates: list):
     record_list = []
     for kmer in kmer_candidates:
         #as there can be multiple hits and so multiple coords you have to loop over these seperately!
-        for hit in kmer.coords:
+        for hit in kmer.accepted_hits:
             start,end = hit
             header = f"{kmer.gene}_{start}:{end}"
             record_of_count = f"1 of {kmer.count} in on target"
