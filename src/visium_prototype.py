@@ -31,6 +31,7 @@ from seq_utils import (
 )
 from check_snps import get_snp_dict_from_file, generate_snp_dict_for_msa, snps_allowed
 from jellyfish_utils import count_jellyfish, query_jellyfish_from_table
+from exceptions import GeneNotFoundError
 
 
 def validate_red_zone(start: int, end: int, kmer_size: int) -> tuple[int, int]:
@@ -82,7 +83,7 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
             args.target_gene_file, args.on_target_genome_file
         )
     except GeneNotFoundError as e:
-        logging.error(str(e.value))
+        logging.error(str(e))
 
     filtered_kmers = []
     for gene in genes:
@@ -110,6 +111,18 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
             kmer_candidates.append(kmer)
     return kmer_candidates
 
+def on_target_reporting(on_target_hits: int, kmer_tuple: namedtuple):
+    match on_target_hits:
+        case _ if on_target_hits == -1:
+            logging.info(f"kmer from {kmer_tuple.gene} was not found in on-target seqeunces: {kmer_tuple.kmer} {on_target_hits}")
+
+        case _ if on_target_hits > kmer_tuple.count:
+            logging.info(f"kmer from {kmer_tuple.gene} was not found outside of the target gene in on-target seqeunces: {kmer_tuple.kmer} {on_target_hits}")
+
+        case _ if on_target_hits < kmer_tuple.count:
+            logging.info(f"kmer from {kmer_tuple.gene} was found less often then in the target gene alone - is input correct: {kmer_tuple.kmer} {on_target_hits}")
+
+
 def kmer_passes_filters(
     kmer_tuple: namedtuple,
     args: argparse.Namespace,
@@ -132,7 +145,7 @@ def kmer_passes_filters(
         kmer_tuple.kmer, on_target_jelly_hash
     )
     if on_target_check != kmer_tuple.count:
-        logging.info(f"kmer from {kmer_tuple.gene} was not found in on-target seqeunces: {kmer_tuple.kmer.lower()} {on_target_check}")
+        on_target_reporting(on_target_check, kmer_tuple)
         return False
 
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
