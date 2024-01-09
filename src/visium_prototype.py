@@ -7,6 +7,10 @@ from collections import namedtuple
 
 from Bio import AlignIO, SeqIO
 
+from Bio.SeqRecord import SeqRecord
+
+from Bio.Seq import Seq
+
 from check_snps import (
     get_snp_dict_from_file,
     generate_snp_dict_for_msa,
@@ -164,6 +168,18 @@ def kmer_not_in_off_target(
     )
     return True
 
+def format_seq_records(kmer_candidates: list):
+    record_list = []
+    for kmer in kmer_candidates:
+        #as there can be multiple hits and so multiple coords you have to loop over these seperately!
+        for hit in kmer.coords:
+            start,end = hit
+            header = f"{kmer.gene}_{start}:{end}"
+            record_of_count = f"1 of {kmer.count} in on target"
+            record = SeqRecord(Seq(str(kmer.kmer)), id=header, description=record_of_count)
+            record_list.append(record)
+    return record_list
+
 
 def main() -> None:
     args = parse_arguments()
@@ -171,10 +187,13 @@ def main() -> None:
 
     with open(args.log_file, "w") as file:
         kmer_candidates = get_kmer_candidates(args)
-        logging.info(f"Writing kmer candidates to file: {args.results_file}")
+        logging.info(f"Writing {len(kmer_candidates)} kmer candidates to file: {args.results_file}")
 
+    seq_records = format_seq_records(kmer_candidates)
+
+    print(f"{len(seq_records)} being output to file {args.results_file}")
     with open(args.results_file, "w") as f:
-        f.writelines(f"{kmer.kmer}\n" for kmer in kmer_candidates)
+        SeqIO.write(seq_records, f, "fasta")
 
 
 if __name__ == "__main__":
