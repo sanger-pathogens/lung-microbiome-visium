@@ -89,7 +89,7 @@ def find_genes_in_reference(
                     failed_genes.append(gene_name)
                     continue
             end = start + len(gene_sequence)
-            genes.append(gene_tuple(gene_name, gene_sequence, start, end))
+            genes.append(gene_tuple(gene_name, gene_sequence.upper(), start, end))
 
     if failed_genes:
         raise GeneNotFoundError(

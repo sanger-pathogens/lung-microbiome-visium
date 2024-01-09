@@ -7,6 +7,10 @@ from collections import namedtuple
 
 from Bio import AlignIO, SeqIO
 
+from Bio.SeqRecord import SeqRecord
+
+from Bio.Seq import Seq
+
 from check_snps import (
     get_snp_dict_from_file,
     generate_snp_dict_for_msa,
@@ -27,6 +31,7 @@ from seq_utils import (
 )
 from check_snps import get_snp_dict_from_file, generate_snp_dict_for_msa, snps_allowed
 from jellyfish_utils import count_jellyfish, query_jellyfish_from_table
+from exceptions import GeneNotFoundError
 
 
 def validate_red_zone(start: int, end: int, kmer_size: int) -> tuple[int, int]:
@@ -78,7 +83,7 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
             args.target_gene_file, args.on_target_genome_file
         )
     except GeneNotFoundError as e:
-        logging.error(str(e.value))
+        logging.error(str(e))
 
     filtered_kmers = []
     for gene in genes:
@@ -86,11 +91,11 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
 
         sorted_kmers = convert_to_named_tuples(kmers_dict, gene.start_coord, gene.name)
 
-        print(f"{len(sorted_kmers)} total kmers to check")
-        logging.info(f"checking {len(sorted_kmers)} kmers")
+        print(f"{len(sorted_kmers)} total kmers to check in {gene.name}")
+        logging.info(f"checking {len(sorted_kmers)} kmers for {gene.name}")
         for kmer in sorted_kmers:
             if kmer_passes_filters(
-                kmer, args, on_target_genome, jelly_db_files, snp_dict
+                kmer, args, jelly_db_files, snp_dict, on_target_jelly_hash
             ):
                 filtered_kmers.append(kmer)
 
@@ -106,40 +111,41 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
             kmer_candidates.append(kmer)
     return kmer_candidates
 
+def on_target_reporting(on_target_hits: int, kmer_tuple: namedtuple):
+    match on_target_hits:
+        case _ if on_target_hits == 0:
+            logging.info(f"kmer from input {kmer_tuple.gene} was not found in on-target seqeunces entirely: {kmer_tuple.kmer} {on_target_hits}")
 
-def get_coords_in_on_target_genome(
-    kmer: str, genome: SeqIO.SeqRecord
-) -> tuple[int, int]:
-    start, end = find_subsequence(kmer, genome.seq)
-    if start == -1:
-        kmer = reverse_complement(kmer)
-        start, end = find_subsequence(kmer, genome.seq)
-    return start, end
+        case _ if on_target_hits > kmer_tuple.count:
+            logging.info(f"kmer from {kmer_tuple.gene} was found outside of the target gene in on-target seqeunces: {kmer_tuple.kmer} {on_target_hits}")
+
+        case _ if on_target_hits < kmer_tuple.count:
+            logging.info(f"kmer from {kmer_tuple.gene} was found less often then in the target gene alone - is input correct: {kmer_tuple.kmer} {on_target_hits}")
 
 
 def kmer_passes_filters(
     kmer_tuple: namedtuple,
     args: argparse.Namespace,
-    on_target_genome: SeqIO.SeqRecord,
     jelly_db_files: list,
     snp_dict: dict,
+    on_target_jelly_hash: dict,
 ) -> bool:
     if not seq_has_base_at_position(kmer_tuple.kmer, args.position, args.base):
-        logging.info(f"kmer does not have target base: {kmer_tuple.kmer}")
+        logging.info(f"kmer from {kmer_tuple.gene} does not have target base: {kmer_tuple.kmer}")
         return False
     if not gc_content_around_position_within_range(
         kmer_tuple.kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
     ):
         logging.info(
-            f"kmer does not have gc content within specified range: {kmer_tuple.kmer}"
+            f"kmer from {kmer_tuple.gene} does not have gc content within specified range: {kmer_tuple.kmer}"
         )
         return False
 
-    start_coord, end_coord = get_coords_in_on_target_genome(
-        kmer_tuple.kmer, on_target_genome
+    on_target_check = query_jellyfish_from_table(
+        kmer_tuple.kmer, on_target_jelly_hash
     )
-    if start_coord == -1:
-        logging.info(f"kmer was not found in on-target seqeunces: {kmer_tuple.kmer}")
+    if on_target_check != kmer_tuple.count:
+        on_target_reporting(on_target_check, kmer_tuple)
         return False
 
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
@@ -151,7 +157,7 @@ def kmer_passes_filters(
         args.red_zone_threshold,
     )
     if not acceptable_hits:
-        logging.info(f"kmer has too many snps: {kmer_tuple.kmer}")
+        logging.info(f"kmer from {kmer_tuple.gene} has too many snps: {kmer_tuple.kmer}")
         return False
 
     kmer_tuple.accepted_hits.extend(acceptable_hits)
@@ -171,9 +177,23 @@ def kmer_not_in_off_target(
         return False
 
     logging.info(
-        f"kmer with acceptable number of snps and no copies in the off targets found at {kmer.accepted_hits}: {kmer.kmer}"
+        f"kmer with acceptable number of snps and no copies in the off targets found between {kmer.accepted_hits}: {kmer.kmer}"
     )
     return True
+
+def format_seq_records(kmer_candidates: list):
+    record_list = []
+    for kmer in kmer_candidates:
+        #as there can be multiple hits and so multiple coords you have to loop over these seperately!
+        per_kmer_count = 1
+        for hit in kmer.accepted_hits:
+            start,end = hit
+            header = f"{kmer.gene}_{start}:{end}"
+            record_of_count = f"{per_kmer_count}/{len(kmer.accepted_hits)} kmers out of {kmer.count}"
+            record = SeqRecord(Seq(str(kmer.kmer)), id=header, description=record_of_count)
+            record_list.append(record)
+            per_kmer_count +=1
+    return record_list
 
 
 def main() -> None:
@@ -182,10 +202,13 @@ def main() -> None:
 
     with open(args.log_file, "w") as file:
         kmer_candidates = get_kmer_candidates(args)
-        logging.info(f"Writing kmer candidates to file: {args.results_file}")
+        logging.info(f"Writing {len(kmer_candidates)} kmer candidates to file: {args.results_file}")
 
+    seq_records = format_seq_records(kmer_candidates)
+
+    print(f"{len(seq_records)} being output to file {args.results_file}")
     with open(args.results_file, "w") as f:
-        f.writelines(f"{kmer.kmer}\n" for kmer in kmer_candidates)
+        SeqIO.write(seq_records, f, "fasta")
 
 
 if __name__ == "__main__":
