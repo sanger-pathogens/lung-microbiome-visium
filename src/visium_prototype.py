@@ -87,7 +87,7 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
         sorted_kmers = convert_to_named_tuples(kmers_dict, gene.start_coord, gene.name)
 
         print(f"{len(sorted_kmers)} total kmers to check in {gene.name}")
-        logging.info(f"checking {len(sorted_kmers)} kmers")
+        logging.info(f"checking {len(sorted_kmers)} kmers for {gene}")
         for kmer in sorted_kmers:
             if kmer_passes_filters(
                 kmer, args, jelly_db_files, snp_dict, on_target_jelly_hash
@@ -128,12 +128,8 @@ def kmer_passes_filters(
         kmer_tuple.kmer, on_target_jelly_hash
     )
     if on_target_check != kmer_tuple.count:
-        on_target_check_reverse = query_jellyfish_from_table(reverse_complement(kmer_tuple.kmer), on_target_jelly_hash)
-        if on_target_check_reverse != kmer_tuple.count:
-            logging.info(f"kmer from {kmer_tuple.gene} was not found in on-target seqeunces: {kmer_tuple.kmer} {on_target_check}:{on_target_check_reverse}")
-            return False
-        else:
-            on_target_check = on_target_check_reverse
+        logging.info(f"kmer from {kmer_tuple.gene} was not found in on-target seqeunces: {kmer_tuple.kmer.lower()} {on_target_check}")
+        return False
 
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
     acceptable_hits = get_hits_with_acceptable_snps(

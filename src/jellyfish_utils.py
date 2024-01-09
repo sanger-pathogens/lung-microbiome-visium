@@ -11,7 +11,7 @@ def count_jellyfish(reference_genome: Path, kmer_size: int, hash_size: int, bits
     print("calculating hash table for reference genome")
     jellyfish.MerDNA.k(kmer_size)
     h = jellyfish.HashCounter(hash_size, bits)
-    mers = jellyfish.string_mers(str(reference_genome.seq))
+    mers = jellyfish.string_canonicals(str(reference_genome.seq))
     for m in mers:
         h.add(m, 1)
     return h
