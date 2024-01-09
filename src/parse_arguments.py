@@ -97,4 +97,9 @@ def parse_arguments() -> argparse.Namespace:
         default="kmer_results.txt",
         help="File to output results"
     )
+    parser.add_argument(
+    "--verbose_log",
+    default=False,
+    help="include filtering result for every kmer in log in addition to summary"
+    )
     return parser.parse_args()

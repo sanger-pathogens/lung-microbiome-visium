@@ -3,7 +3,7 @@
 import argparse
 import logging
 from pathlib import Path
-from collections import namedtuple
+from collections import namedtuple, defaultdict
 
 from Bio import AlignIO, SeqIO
 
@@ -93,11 +93,17 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
 
         print(f"{len(sorted_kmers)} total kmers to check in {gene.name}")
         logging.info(f"checking {len(sorted_kmers)} kmers for {gene.name}")
+        fail_reason = defaultdict(int)
         for kmer in sorted_kmers:
-            if kmer_passes_filters(
+            filter_result = kmer_passes_filters(
                 kmer, args, jelly_db_files, snp_dict, on_target_jelly_hash
-            ):
+            )
+            if filter_result == "Passes":
                 filtered_kmers.append(kmer)
+            else:
+                fail_reason[filter_result] += 1
+        
+        log_by_gene(fail_reason, gene.name, len(sorted_kmers))
 
     logging.info(f"--------- checking filtered kmers ---------")
 
@@ -122,6 +128,11 @@ def on_target_reporting(on_target_hits: int, kmer_tuple: namedtuple):
         case _ if on_target_hits < kmer_tuple.count:
             logging.info(f"kmer from {kmer_tuple.gene} was found less often then in the target gene alone - is input correct: {kmer_tuple.kmer} {on_target_hits}")
 
+def log_by_gene(fail_reasons: dict, gene, total_kmers):
+    logging.info(f"from {total_kmers} in {gene}")
+    for failed_on, count in fail_reasons.items():
+        logging.info(f"{failed_on}: {count}/{total_kmers}")
+
 
 def kmer_passes_filters(
     kmer_tuple: namedtuple,
@@ -131,22 +142,24 @@ def kmer_passes_filters(
     on_target_jelly_hash: dict,
 ) -> bool:
     if not seq_has_base_at_position(kmer_tuple.kmer, args.position, args.base):
-        logging.info(f"kmer from {kmer_tuple.gene} does not have target base: {kmer_tuple.kmer}")
-        return False
+        if args.verbose_log:
+            logging.info(f"kmer from {kmer_tuple.gene} does not have target base: {kmer_tuple.kmer}")
+        return f"Incorrect target base {args.base}"
     if not gc_content_around_position_within_range(
         kmer_tuple.kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
     ):
-        logging.info(
-            f"kmer from {kmer_tuple.gene} does not have gc content within specified range: {kmer_tuple.kmer}"
-        )
-        return False
+        if args.verbose_log:
+            logging.info(
+                f"kmer from {kmer_tuple.gene} does not have gc content within specified range: {kmer_tuple.kmer}"
+            )
+        return f"Incorrect_GC_content {args.gc_min}-{args.gc_max}"
 
     on_target_check = query_jellyfish_from_table(
         kmer_tuple.kmer, on_target_jelly_hash
     )
     if on_target_check != kmer_tuple.count:
         on_target_reporting(on_target_check, kmer_tuple)
-        return False
+        return "Not located in target reference"
 
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
     acceptable_hits = get_hits_with_acceptable_snps(
@@ -158,10 +171,10 @@ def kmer_passes_filters(
     )
     if not acceptable_hits:
         logging.info(f"kmer from {kmer_tuple.gene} has too many snps: {kmer_tuple.kmer}")
-        return False
+        return "Above acceptable number of SNPS"
 
     kmer_tuple.accepted_hits.extend(acceptable_hits)
-    return True
+    return "Passes"
 
 
 def kmer_not_in_off_target(
