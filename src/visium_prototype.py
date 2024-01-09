@@ -177,7 +177,7 @@ def kmer_not_in_off_target(
         return False
 
     logging.info(
-        f"kmer with acceptable number of snps and no copies in the off targets found at {kmer.accepted_hits}: {kmer.kmer}"
+        f"kmer with acceptable number of snps and no copies in the off targets found between {kmer.accepted_hits}: {kmer.kmer}"
     )
     return True
 
@@ -185,12 +185,14 @@ def format_seq_records(kmer_candidates: list):
     record_list = []
     for kmer in kmer_candidates:
         #as there can be multiple hits and so multiple coords you have to loop over these seperately!
+        per_kmer_count = 1
         for hit in kmer.accepted_hits:
             start,end = hit
             header = f"{kmer.gene}_{start}:{end}"
-            record_of_count = f"1 of {kmer.count} in on target"
+            record_of_count = f"{per_kmer_count}/{len(kmer.accepted_hits)} kmers out of {kmer.count}"
             record = SeqRecord(Seq(str(kmer.kmer)), id=header, description=record_of_count)
             record_list.append(record)
+            per_kmer_count +=1
     return record_list
 
 
