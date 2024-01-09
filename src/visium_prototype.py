@@ -117,7 +117,7 @@ def on_target_reporting(on_target_hits: int, kmer_tuple: namedtuple):
             logging.info(f"kmer from input {kmer_tuple.gene} was not found in on-target seqeunces entirely: {kmer_tuple.kmer} {on_target_hits}")
 
         case _ if on_target_hits > kmer_tuple.count:
-            logging.info(f"kmer from {kmer_tuple.gene} was not found outside of the target gene in on-target seqeunces: {kmer_tuple.kmer} {on_target_hits}")
+            logging.info(f"kmer from {kmer_tuple.gene} was found outside of the target gene in on-target seqeunces: {kmer_tuple.kmer} {on_target_hits}")
 
         case _ if on_target_hits < kmer_tuple.count:
             logging.info(f"kmer from {kmer_tuple.gene} was found less often then in the target gene alone - is input correct: {kmer_tuple.kmer} {on_target_hits}")
