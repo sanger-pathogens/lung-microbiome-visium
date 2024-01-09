@@ -92,7 +92,7 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
         sorted_kmers = convert_to_named_tuples(kmers_dict, gene.start_coord, gene.name)
 
         print(f"{len(sorted_kmers)} total kmers to check in {gene.name}")
-        logging.info(f"checking {len(sorted_kmers)} kmers for {gene}")
+        logging.info(f"checking {len(sorted_kmers)} kmers for {gene.name}")
         for kmer in sorted_kmers:
             if kmer_passes_filters(
                 kmer, args, jelly_db_files, snp_dict, on_target_jelly_hash
