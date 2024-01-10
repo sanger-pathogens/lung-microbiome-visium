@@ -3,7 +3,7 @@
 import argparse
 import logging
 from pathlib import Path
-from collections import namedtuple, defaultdict
+from collections import namedtuple, defaultdict, OrderedDict
 
 from Bio import AlignIO, SeqIO
 
@@ -95,14 +95,14 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
         logging.info(f"checking {len(sorted_kmers)} kmers for {gene.name}")
         fail_reason = defaultdict(int)
         for kmer in sorted_kmers:
-            filter_result = kmer_passes_filters(
+            filter_result = kmer_filter_status(
                 kmer, args, jelly_db_files, snp_dict, on_target_jelly_hash
             )
             if filter_result == "Passes":
                 filtered_kmers.append(kmer)
             else:
                 fail_reason[filter_result] += 1
-        
+
         log_by_gene(fail_reason, gene.name, len(sorted_kmers))
 
     logging.info(f"--------- checking filtered kmers ---------")
@@ -132,9 +132,11 @@ def log_by_gene(fail_reasons: dict, gene, total_kmers):
     logging.info(f"from {total_kmers} in {gene}")
     for failed_on, count in fail_reasons.items():
         logging.info(f"{failed_on}: {count}/{total_kmers}")
+        total_kmers -= count
+        
 
 
-def kmer_passes_filters(
+def kmer_filter_status(
     kmer_tuple: namedtuple,
     args: argparse.Namespace,
     jelly_db_files: list,
