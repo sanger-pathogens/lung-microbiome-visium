@@ -31,6 +31,7 @@ from seq_utils import (
 )
 from check_snps import get_snp_dict_from_file, generate_snp_dict_for_msa, snps_allowed
 from jellyfish_utils import count_jellyfish, query_jellyfish_from_table
+from taxon_translate import accession2taxid, taxonid2taxonname
 from exceptions import GeneNotFoundError
 
 
@@ -189,8 +190,11 @@ def kmer_not_in_off_target(
 ) -> bool:
     kmer_off_target_hits = get_off_target_hits(threads, kmer, jelly_db_files)
     if kmer_off_target_hits:
+        taxa = {}
+        for accession, count in kmer_off_target_hits:
+            taxa[taxonid2taxonname(accession2taxid(accession))] = count
         logging.info(
-            f"kmer failed as it was in off target(s) {kmer_off_target_hits} : {kmer.kmer}"
+            f"kmer failed as it was in off target(s) {taxa} : {kmer.kmer}"
         )
         return False
 
