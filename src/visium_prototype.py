@@ -194,7 +194,7 @@ def kmer_not_in_off_target(
         for accession, count in kmer_off_target_hits:
             taxa[taxonid2taxonname(accession2taxid(accession))] = count
         logging.info(
-            f"kmer failed as it was in off target(s) {taxa} : {kmer.kmer}"
+            f"kmer failed as it was seen {len(taxa)} times in off target(s) {taxa} : {kmer.kmer}"
         )
         return False
 
