@@ -94,7 +94,7 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--results_file",
-        default="kmer_results.txt",
+        default="kmer_results.fasta",
         help="File to output results"
     )
     parser.add_argument(

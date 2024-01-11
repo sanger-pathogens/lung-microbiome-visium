@@ -103,7 +103,9 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
             else:
                 fail_reason[filter_result] += 1
 
-        log_by_gene(fail_reason, gene.name, len(sorted_kmers))
+        accepted_count = log_by_gene(fail_reason, gene.name, len(sorted_kmers))
+        logging.info(f"{accepted_count} being checked against off-targets for {gene.name}")
+        
 
     logging.info(f"--------- checking filtered kmers ---------")
 
@@ -133,6 +135,7 @@ def log_by_gene(fail_reasons: dict, gene, total_kmers):
     for failed_on, count in fail_reasons.items():
         logging.info(f"{failed_on}: {count}/{total_kmers}")
         total_kmers -= count
+    return total_kmers
         
 
 
