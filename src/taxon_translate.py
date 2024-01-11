@@ -14,11 +14,14 @@ def accession2taxid(acc: str, db="assembly") -> str:
         taxid = result[gi]["taxid"]
         return str(taxid)
     except:
-        return False
+        return str(acc)
 
 def taxonid2taxonname(taxon=str):
     Entrez.email = 'path-help@sanger.ac.uk'
-    handle = Entrez.efetch(db="taxonomy", id=taxon)
-    result = Entrez.read(handle)
-    taxname = result[0]["ScientificName"]
-    return str(taxname)
+    try:
+        handle = Entrez.efetch(db="taxonomy", id=taxon)
+        result = Entrez.read(handle)
+        taxname = result[0]["ScientificName"]
+        return str(taxname)
+    except:
+        return str(taxon)
