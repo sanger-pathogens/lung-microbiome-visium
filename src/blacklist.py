@@ -7,7 +7,7 @@ def contstruct_db_paths(db_list: list, db_base: Path):
     using the start of the accession as a first directory (GCA)
     then breaking the first 6 numbers of the accession identifier into two segements of three
     i.e. 001662 becomes 001/662/
-    
+
     params: List of accessions to construct paths for
     params: Base path to the database
     returns a list of constucted paths to be excluded from the jellyfish database if they exist
@@ -30,7 +30,11 @@ def remove_blacklisted_paths(jelly_db_files: list, taxon_blacklist: Path, taxon_
 
     params: list of paths being considered for the off target checks
     params: a file containing taxonomy hierarchy paths that will be excluded from the above list before checking the off target
-    These taxonomy hierarchy paths can be generated from https://gtdb.ecogenomic.org/ by searching on multiple fields
+    These taxonomy hierarchy paths can be generated from https://gtdb.ecogenomic.org/ by searching on multiple fields 
+    and look like:
+    
+    d__Bacteria;p__Bacteroidota;c__Kapabacteria;o__Kapabacteriales;f__NICIL-2;g__NICIL-2;s__NICIL-2 sp002898675
+
     params: a table used with jellyfish_generator that associates taxon_ID to the taxon identifier
     params: the base folder path to which the jellyfish databases are saved to
 
