@@ -3,10 +3,6 @@
 from collections import defaultdict
 from pathlib import Path
 
-taxon_list = "/lustre/scratch126/pam/teams/team230/sd28/lung-microbiome-visium/db/jelly_generator/taxonomy_table.tsv"
-
-base_path = "/lustre/scratch127/pam/others/jellyfish_db/results/"
-
 def contstruct_db_paths(db_list: list, db_base: Path):
     path_list = []
     for accession in db_list:
@@ -21,7 +17,7 @@ def contstruct_db_paths(db_list: list, db_base: Path):
 
 
 
-def remove_blacklisted_paths(jelly_db_files: list, taxon_blacklist: Path, taxon_table):
+def remove_blacklisted_paths(jelly_db_files: list, taxon_blacklist: Path, taxon_table, base_path: Path):
     with open(taxon_blacklist) as file:
         blacklist = [line.rstrip() for line in file]
 
