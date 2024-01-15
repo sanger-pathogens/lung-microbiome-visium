@@ -105,7 +105,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
     "--blacklist",
     default=False,
-    help="taxon blacklist to be excluded from off target"
+    help="file containing a taxon blacklist to be excluded from off target"
     )
     parser.add_argument(
     "--taxon_table",
