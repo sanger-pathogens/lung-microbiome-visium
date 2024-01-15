@@ -1,23 +1,40 @@
-#!/usr/bin/env python3
-
 from collections import defaultdict
 from pathlib import Path
 
 def contstruct_db_paths(db_list: list, db_base: Path):
+    """
+    the stored jf files have a set pattern of removing the first identfier (RS_)
+    using the start of the accession as a first directory (GCA)
+    then breaking the first 6 numbers of the accession identifier into two segements of three
+    i.e. 001662 becomes 001/662/
+
+    params: List of accessions to construct paths for
+    params: Base path to the database
+    returns a list of constucted paths to be excluded from the jellyfish database if they exist
+    """
     path_list = []
     for accession in db_list:
-        list_accession = accession.split('_')
-        first_three = list_accession[2][:3]
-        second_tree = list_accession[2][3:6]
-        remove_dot = list_accession[2].split(".")
-        file_name = "".join([list_accession[1], "_", remove_dot[0], ".jf"])
-        new_path = Path(db_base, list_accession[1], first_three, second_tree, file_name)
+        accession_parts = accession.split('_')
+        accession_segment = accession_parts[2][:6]
+        first_three, second_three = accession_segment[:3], accession_segment[3:6]
+        file_name = f"{accession_parts[1]}_{accession_parts[2].split('.')[0]}.jf"
+        new_path = db_base / accession_parts[1] / first_three / second_three / file_name
         path_list.append(new_path)
     return path_list 
 
 
 
-def remove_blacklisted_paths(jelly_db_files: list, taxon_blacklist: Path, taxon_table, base_path: Path):
+def remove_blacklisted_paths(jelly_db_files: list, taxon_blacklist: Path, taxon_table: Path, base_path: Path):
+    """
+    Basic funtion to take the list of jellyfish db files and a list of taxon's to exclude from the list
+
+    params: list of paths being considered for the off target checks
+    params: a file containing taxon paths that will be excluded from the above list before checking the off target
+    params: a table used with jellyfish_generator that associates taxon_ID to the taxon identifier
+    params: the base path that the jellyfish databaes are saved to
+
+    returns: a list of paths to jf databases with the provided taxons to be excluded removed
+    """
     with open(taxon_blacklist) as file:
         blacklist = [line.rstrip() for line in file]
 
