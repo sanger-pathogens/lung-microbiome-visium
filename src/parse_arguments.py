@@ -102,4 +102,14 @@ def parse_arguments() -> argparse.Namespace:
     default=False,
     help="include filtering result for every kmer in log in addition to summary"
     )
+    parser.add_argument(
+    "--blacklist",
+    default=False,
+    help="taxon blacklist to be excluded from off target"
+    )
+    parser.add_argument(
+    "--taxon_table",
+    default="/lustre/scratch126/pam/teams/team230/sd28/lung-microbiome-visium/db/jelly_generator/taxonomy_table.tsv",
+    help="Translation table linking accession to taxonomy"
+    )
     return parser.parse_args()

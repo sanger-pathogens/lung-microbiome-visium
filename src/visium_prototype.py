@@ -11,6 +11,8 @@ from Bio.SeqRecord import SeqRecord
 
 from Bio.Seq import Seq
 
+from blacklist import remove_blacklisted_paths
+
 from check_snps import (
     get_snp_dict_from_file,
     generate_snp_dict_for_msa,
@@ -65,11 +67,10 @@ def set_up_logging(log_file) -> None:
     )
 
 
-def get_kmer_candidates(args: argparse.Namespace) -> list:
+def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
     # TODO pass in validated args
     on_target_genome = SeqIO.read(args.on_target_genome_file, "fasta")
     on_target_jelly_hash = count_jellyfish(on_target_genome, args.kmer_size, 1024, 5)
-    jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
     if args.snp_file:
         snp_dict = get_snp_dict_from_file(args.snp_file)
     else:
@@ -223,8 +224,13 @@ def main() -> None:
     args = parse_arguments()
     set_up_logging(args.log_file)
 
+    jelly_db_file_list = list(Path(args.db_path).rglob("*.jf"))
+
+    if args.blacklist:
+        jelly_db_file_list = remove_blacklisted_paths(jelly_db_file_list, args.blacklist, args.taxon_table)
+
     with open(args.log_file, "w") as file:
-        kmer_candidates = get_kmer_candidates(args)
+        kmer_candidates = get_kmer_candidates(args, jelly_db_file_list)
         logging.info(f"Writing {len(kmer_candidates)} kmer candidates to file: {args.results_file}")
 
     seq_records = format_seq_records(kmer_candidates)
