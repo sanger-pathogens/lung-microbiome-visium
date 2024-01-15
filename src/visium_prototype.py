@@ -227,7 +227,7 @@ def main() -> None:
     jelly_db_file_list = list(Path(args.db_path).rglob("*.jf"))
 
     if args.blacklist:
-        jelly_db_file_list = remove_blacklisted_paths(jelly_db_file_list, args.blacklist, args.taxon_table, args.db_path)
+        jelly_db_file_list = remove_blacklisted_paths(jelly_db_file_list, args.blacklist, args.taxon_table, Path(args.db_path))
 
     with open(args.log_file, "w") as file:
         kmer_candidates = get_kmer_candidates(args, jelly_db_file_list)
