@@ -7,7 +7,7 @@ def contstruct_db_paths(db_list: list, db_base: Path):
     using the start of the accession as a first directory (GCA)
     then breaking the first 6 numbers of the accession identifier into two segements of three
     i.e. 001662 becomes 001/662/
-
+    
     params: List of accessions to construct paths for
     params: Base path to the database
     returns a list of constucted paths to be excluded from the jellyfish database if they exist
