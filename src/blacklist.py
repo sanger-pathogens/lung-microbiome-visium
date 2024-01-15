@@ -32,7 +32,7 @@ def remove_blacklisted_paths(jelly_db_files: list, taxon_blacklist: Path, taxon_
     params: a file containing taxonomy hierarchy paths that will be excluded from the above list before checking the off target
     These taxonomy hierarchy paths can be generated from https://gtdb.ecogenomic.org/ by searching on multiple fields
     params: a table used with jellyfish_generator that associates taxon_ID to the taxon identifier
-    params: the base path that the jellyfish databaes are saved to
+    params: the base folder path to which the jellyfish databases are saved to
 
     returns: a list of paths to jf databases with the provided taxons to be excluded removed
     """
