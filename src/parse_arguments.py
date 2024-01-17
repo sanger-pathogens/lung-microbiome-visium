@@ -94,7 +94,22 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--results_file",
-        default="kmer_results.txt",
+        default="kmer_results.fasta",
         help="File to output results"
+    )
+    parser.add_argument(
+    "--verbose_log",
+    default=False,
+    help="include filtering result for every kmer in log in addition to summary"
+    )
+    parser.add_argument(
+    "--blacklist",
+    default=False,
+    help="file containing a taxon blacklist to be excluded from off target"
+    )
+    parser.add_argument(
+    "--taxon_table",
+    default="/lustre/scratch126/pam/teams/team230/sd28/lung-microbiome-visium/db/jelly_generator/taxonomy_table.tsv",
+    help="Translation table linking accession to taxonomy"
     )
     return parser.parse_args()

@@ -3,13 +3,15 @@
 import argparse
 import logging
 from pathlib import Path
-from collections import namedtuple
+from collections import namedtuple, defaultdict, OrderedDict
 
 from Bio import AlignIO, SeqIO
 
 from Bio.SeqRecord import SeqRecord
 
 from Bio.Seq import Seq
+
+from blacklist import remove_blacklisted_paths
 
 from check_snps import (
     get_snp_dict_from_file,
@@ -31,6 +33,7 @@ from seq_utils import (
 )
 from check_snps import get_snp_dict_from_file, generate_snp_dict_for_msa, snps_allowed
 from jellyfish_utils import count_jellyfish, query_jellyfish_from_table
+from taxon_translate import accession2taxid, taxonid2taxonname
 from exceptions import GeneNotFoundError
 
 
@@ -64,11 +67,10 @@ def set_up_logging(log_file) -> None:
     )
 
 
-def get_kmer_candidates(args: argparse.Namespace) -> list:
+def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
     # TODO pass in validated args
     on_target_genome = SeqIO.read(args.on_target_genome_file, "fasta")
     on_target_jelly_hash = count_jellyfish(on_target_genome, args.kmer_size, 1024, 5)
-    jelly_db_files = list(Path(args.db_path).rglob("*.jf"))
     if args.snp_file:
         snp_dict = get_snp_dict_from_file(args.snp_file)
     else:
@@ -93,11 +95,19 @@ def get_kmer_candidates(args: argparse.Namespace) -> list:
 
         print(f"{len(sorted_kmers)} total kmers to check in {gene.name}")
         logging.info(f"checking {len(sorted_kmers)} kmers for {gene.name}")
+        fail_reason = defaultdict(int)
         for kmer in sorted_kmers:
-            if kmer_passes_filters(
+            filter_result = kmer_filter_status(
                 kmer, args, jelly_db_files, snp_dict, on_target_jelly_hash
-            ):
+            )
+            if filter_result == "Passes":
                 filtered_kmers.append(kmer)
+            else:
+                fail_reason[filter_result] += 1
+
+        accepted_count = log_by_gene(fail_reason, gene.name, len(sorted_kmers))
+        logging.info(f"{accepted_count} being checked against off-targets for {gene.name}")
+        
 
     logging.info(f"--------- checking filtered kmers ---------")
 
@@ -122,8 +132,16 @@ def on_target_reporting(on_target_hits: int, kmer_tuple: namedtuple):
         case _ if on_target_hits < kmer_tuple.count:
             logging.info(f"kmer from {kmer_tuple.gene} was found less often then in the target gene alone - is input correct: {kmer_tuple.kmer} {on_target_hits}")
 
+def log_by_gene(fail_reasons: dict, gene, total_kmers):
+    logging.info(f"from {total_kmers} in {gene}")
+    for failed_on, count in fail_reasons.items():
+        logging.info(f"{failed_on}: {count}/{total_kmers}")
+        total_kmers -= count
+    return total_kmers
+        
 
-def kmer_passes_filters(
+
+def kmer_filter_status(
     kmer_tuple: namedtuple,
     args: argparse.Namespace,
     jelly_db_files: list,
@@ -131,22 +149,24 @@ def kmer_passes_filters(
     on_target_jelly_hash: dict,
 ) -> bool:
     if not seq_has_base_at_position(kmer_tuple.kmer, args.position, args.base):
-        logging.info(f"kmer from {kmer_tuple.gene} does not have target base: {kmer_tuple.kmer}")
-        return False
+        if args.verbose_log:
+            logging.info(f"kmer from {kmer_tuple.gene} does not have target base: {kmer_tuple.kmer}")
+        return f"Incorrect target base {args.base}"
     if not gc_content_around_position_within_range(
         kmer_tuple.kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
     ):
-        logging.info(
-            f"kmer from {kmer_tuple.gene} does not have gc content within specified range: {kmer_tuple.kmer}"
-        )
-        return False
+        if args.verbose_log:
+            logging.info(
+                f"kmer from {kmer_tuple.gene} does not have gc content within specified range: {kmer_tuple.kmer}"
+            )
+        return f"Incorrect_GC_content {args.gc_min}-{args.gc_max}"
 
     on_target_check = query_jellyfish_from_table(
         kmer_tuple.kmer, on_target_jelly_hash
     )
     if on_target_check != kmer_tuple.count:
         on_target_reporting(on_target_check, kmer_tuple)
-        return False
+        return "Not located in target reference"
 
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
     acceptable_hits = get_hits_with_acceptable_snps(
@@ -158,10 +178,10 @@ def kmer_passes_filters(
     )
     if not acceptable_hits:
         logging.info(f"kmer from {kmer_tuple.gene} has too many snps: {kmer_tuple.kmer}")
-        return False
+        return "Above acceptable number of SNPS"
 
     kmer_tuple.accepted_hits.extend(acceptable_hits)
-    return True
+    return "Passes"
 
 
 def kmer_not_in_off_target(
@@ -171,8 +191,12 @@ def kmer_not_in_off_target(
 ) -> bool:
     kmer_off_target_hits = get_off_target_hits(threads, kmer, jelly_db_files)
     if kmer_off_target_hits:
+        taxa = {}
+        for accession, count in kmer_off_target_hits:
+            taxa[taxonid2taxonname(accession2taxid(accession))] = count
+        formatted_off_target = ', '.join(f"{k}:{v}" for k, v in taxa.items())
         logging.info(
-            f"kmer failed as it was in off target(s) {kmer_off_target_hits} : {kmer.kmer}"
+            f"kmer failed as it was seen {len(taxa)} times in off target(s) {formatted_off_target} : {kmer.kmer}"
         )
         return False
 
@@ -200,8 +224,13 @@ def main() -> None:
     args = parse_arguments()
     set_up_logging(args.log_file)
 
+    jelly_db_file_list = list(Path(args.db_path).rglob("*.jf"))
+
+    if args.blacklist:
+        jelly_db_file_list = remove_blacklisted_paths(jelly_db_file_list, args.blacklist, args.taxon_table, Path(args.db_path))
+
     with open(args.log_file, "w") as file:
-        kmer_candidates = get_kmer_candidates(args)
+        kmer_candidates = get_kmer_candidates(args, jelly_db_file_list)
         logging.info(f"Writing {len(kmer_candidates)} kmer candidates to file: {args.results_file}")
 
     seq_records = format_seq_records(kmer_candidates)
