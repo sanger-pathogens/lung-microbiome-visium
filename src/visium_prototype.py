@@ -11,7 +11,7 @@ from Bio.SeqRecord import SeqRecord
 
 from Bio.Seq import Seq
 
-from blacklist import remove_blacklisted_paths
+from blacklist import create_accession_blacklist, create_taxon_blacklist
 
 from check_snps import (
     get_snp_dict_from_file,
@@ -227,8 +227,20 @@ def main() -> None:
 
     jelly_db_file_list = list(Path(args.db_path).rglob("*.jf"))
 
-    if args.blacklist:
-        jelly_db_file_list = remove_blacklisted_paths(jelly_db_file_list, args.blacklist, args.taxon_table, Path(args.db_path))
+    if any([args.blacklist_taxon, args.blacklist_accession]):
+        master_blacklist = []
+        if args.blacklist_accession:
+            print("removing blacklisted accessions from off-target")
+            master_blacklist.extend(
+                create_accession_blacklist(args.blacklist_accession, Path(args.db_path))
+                )
+        if args.blacklist_taxon:
+            print("removing blacklisted taxa from off-target")
+            master_blacklist.extend(
+                create_taxon_blacklist(args.blacklist_taxon, args.taxon_table, Path(args.db_path))
+                )
+
+        jelly_db_file_list = [path for path in jelly_db_file_list if path not in master_blacklist]
 
     with open(args.log_file, "w") as file:
         kmer_candidates = get_kmer_candidates(args, jelly_db_file_list)

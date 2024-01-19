@@ -103,9 +103,14 @@ def parse_arguments() -> argparse.Namespace:
     help="include filtering result for every kmer in log in addition to summary"
     )
     parser.add_argument(
-    "--blacklist",
+    "--blacklist_taxon",
     default=False,
     help="file containing a taxon blacklist to be excluded from off target"
+    )
+    parser.add_argument(
+    "--blacklist_accession",
+    default=False,
+    help="file containing a accession blacklist to be excluded from off target"
     )
     parser.add_argument(
     "--taxon_table",
