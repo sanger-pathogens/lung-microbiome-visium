@@ -153,7 +153,7 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Include filtering result for every kmer in log in addition to summary",
     )
-    general_argsadd_argument(
+    general_args.add_argument(
     "--ncbi_help_email",
     default="pathdevg@sanger.ac.uk",
     help="Email required by NCBI to assist or contact user based on issues with DB searches"
