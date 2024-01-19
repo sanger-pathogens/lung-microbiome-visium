@@ -112,4 +112,9 @@ def parse_arguments() -> argparse.Namespace:
     default="/lustre/scratch126/pam/teams/team230/sd28/lung-microbiome-visium/db/jelly_generator/taxonomy_table.tsv",
     help="Translation table linking accession to taxonomy"
     )
+    parser.add_argument(
+    "--ncbi_help_email",
+    default="pathdevg@sanger.ac.uk",
+    help="Email required by NCBI to assist or contact user based on issues with DB searches"
+    )
     return parser.parse_args()
