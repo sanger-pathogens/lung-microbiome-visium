@@ -239,8 +239,10 @@ def main() -> None:
     with open(args.results_file, "w") as f:
         SeqIO.write(seq_records, f, "fasta")
 
-    for blastdb in args.blastdb:
-        search_blastdb(args.results_file, blastdb, args.blast_output)
+    if args.blastdb:
+        print(f"Searching BLAST database(s): {args.blastdb}")
+        search_blastdb(args.results_file, args.blastdb, args.blast_output)
+        print(f"BLAST results output to {args.blast_output}")
 
 
 if __name__ == "__main__":
