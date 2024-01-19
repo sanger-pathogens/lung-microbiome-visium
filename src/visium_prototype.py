@@ -12,7 +12,7 @@ from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
 
 from blacklist import remove_blacklisted_paths
-
+from blast_search import search_blastdb
 from check_snps import (
     get_snp_dict_from_file,
     generate_snp_dict_for_msa,
@@ -238,6 +238,9 @@ def main() -> None:
     print(f"{len(seq_records)} being output to file {args.results_file}")
     with open(args.results_file, "w") as f:
         SeqIO.write(seq_records, f, "fasta")
+
+    for blastdb in args.blastdb:
+        search_blastdb(args.results_file, blastdb, args.blast_output)
 
 
 if __name__ == "__main__":

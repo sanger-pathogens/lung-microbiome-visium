@@ -112,4 +112,14 @@ def parse_arguments() -> argparse.Namespace:
     default="/lustre/scratch126/pam/teams/team230/sd28/lung-microbiome-visium/db/jelly_generator/taxonomy_table.tsv",
     help="Translation table linking accession to taxonomy"
     )
+    parser.add_argument(
+        "--blastdb",
+        nargs="*",
+        help="One or more paths to (nt) BLAST databases to search for kmers"
+    )
+    parser.add_argument(
+        "--blast_output",
+        default="blast_results",
+        help="File to output BLAST results"
+    )
     return parser.parse_args()
