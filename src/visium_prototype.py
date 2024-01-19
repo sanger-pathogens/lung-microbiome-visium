@@ -194,7 +194,8 @@ def kmer_not_in_off_target(
     if kmer_off_target_hits:
         taxa = {}
         for accession, count in kmer_off_target_hits:
-            taxa[taxonid2taxonname(accession2taxid(accession))] = count
+            translated_taxonony = taxonid2taxonname(accession2taxid(accession), args.ncbi_help_email)
+            taxa[translated_taxonony] = count
         formatted_off_target = ', '.join(f"{k}:{v}" for k, v in taxa.items())
         logging.info(
             f"kmer failed as it was seen {len(taxa)} times in off target(s) {formatted_off_target} : {kmer.kmer}"
