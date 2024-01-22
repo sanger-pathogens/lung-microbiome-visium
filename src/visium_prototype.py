@@ -6,9 +6,8 @@ from pathlib import Path
 from collections import namedtuple, defaultdict, OrderedDict
 
 from Bio import AlignIO, SeqIO
-
+from Bio.Application import ApplicationError
 from Bio.SeqRecord import SeqRecord
-
 from Bio.Seq import Seq
 
 from blacklist import remove_blacklisted_paths
@@ -241,8 +240,11 @@ def main() -> None:
 
     if args.blastdb:
         print(f"Searching BLAST database(s): {args.blastdb}")
-        search_blastdb(args.results_file, args.blastdb, args.blast_output)
-        print(f"BLAST results output to {args.blast_output}")
+        try:
+            search_blastdb(args.results_file, args.blastdb, args.blast_output)
+            print(f"BLAST results output to {args.blast_output}")
+        except ApplicationError as e:
+            logging.error(str(e))
 
 
 if __name__ == "__main__":
