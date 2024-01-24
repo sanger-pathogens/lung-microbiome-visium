@@ -239,7 +239,7 @@ def main() -> None:
         SeqIO.write(seq_records, f, "fasta")
 
     if args.blastdb:
-        print(f"Searching BLAST database(s): {args.blastdb}")
+        print(f"Searching candidate kmers against BLAST database(s): {args.blastdb}")
         try:
             search_blastdb(args.results_file, args.blastdb, args.blast_output)
             print(f"BLAST results output to {args.blast_output}")
