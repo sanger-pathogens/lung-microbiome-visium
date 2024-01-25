@@ -93,12 +93,11 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--verbose_log",
-        default=False,
+        action="store_true",
         help="include filtering result for every kmer in log in addition to summary",
     )
     parser.add_argument(
         "--blacklist",
-        default=False,
         help="file containing a taxon blacklist to be excluded from off target",
     )
     parser.add_argument(
