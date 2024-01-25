@@ -70,13 +70,11 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--msa_file",
-        default="/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln",
         help="Multiple sequence alignment from pangenome analysis pipeline",
     )
     parser.add_argument("--ref_id", help="Reference ID in MSA file")
     parser.add_argument(
         "--db_path",
-        default="/lustre/scratch127/pam/others/jellyfish_db/results/",
         help="Path to database created with jelly generator",
     )
     parser.add_argument(
@@ -102,7 +100,6 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--taxon_table",
-        default="/lustre/scratch126/pam/teams/team230/sd28/lung-microbiome-visium/db/jelly_generator/taxonomy_table.tsv",
         help="Translation table linking accession to taxonomy",
     )
     parser.add_argument(
