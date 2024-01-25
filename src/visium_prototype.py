@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 
 import argparse
+import json
 import logging
 from pathlib import Path
 from collections import namedtuple, defaultdict, OrderedDict
 
 from Bio import AlignIO, SeqIO
-
+from Bio.Application import ApplicationError
 from Bio.SeqRecord import SeqRecord
-
 from Bio.Seq import Seq
 
 from blacklist import remove_blacklisted_paths
-
+from blast_search import search_blastdb
 from check_snps import (
     get_snp_dict_from_file,
     generate_snp_dict_for_msa,
@@ -238,6 +238,17 @@ def main() -> None:
     print(f"{len(seq_records)} being output to file {args.results_file}")
     with open(args.results_file, "w") as f:
         SeqIO.write(seq_records, f, "fasta")
+
+    with open(args.blast_config) as f:
+        blast_config = json.load(f)
+
+    if args.blastdb:
+        print(f"Searching candidate kmers against BLAST database(s): {args.blastdb}")
+        try:
+            search_blastdb(args.results_file, args.blastdb, args.blast_output, blast_config)
+            print(f"BLAST results output to {args.blast_output}")
+        except ApplicationError as e:
+            logging.error(str(e))
 
 
 if __name__ == "__main__":
