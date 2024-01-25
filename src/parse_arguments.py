@@ -1,4 +1,5 @@
 import argparse
+import os
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -121,5 +122,10 @@ def parse_arguments() -> argparse.Namespace:
         "--blast_output",
         default="blast_results",
         help="File to output BLAST results"
+    )
+    parser.add_argument(
+        "--blast_config",
+        default=os.path.abspath(f"{os.path.dirname(__file__)}/../config/blast_params.json"),
+        help="JSON file of parameters to be used with blastn"
     )
     return parser.parse_args()

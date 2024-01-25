@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+import json
 import logging
 from pathlib import Path
 from collections import namedtuple, defaultdict, OrderedDict
@@ -238,10 +239,13 @@ def main() -> None:
     with open(args.results_file, "w") as f:
         SeqIO.write(seq_records, f, "fasta")
 
+    with open(args.blast_config) as f:
+        blast_config = json.load(f)
+
     if args.blastdb:
         print(f"Searching candidate kmers against BLAST database(s): {args.blastdb}")
         try:
-            search_blastdb(args.results_file, args.blastdb, args.blast_output)
+            search_blastdb(args.results_file, args.blastdb, args.blast_output, blast_config)
             print(f"BLAST results output to {args.blast_output}")
         except ApplicationError as e:
             logging.error(str(e))
