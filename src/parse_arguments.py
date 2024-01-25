@@ -19,7 +19,7 @@ def parse_arguments() -> argparse.Namespace:
         "--kmer_size",
         default=50,
         type=int,
-        help="Specified length of kmer (default = 50)"
+        help="Specified length of kmer (default = 50)",
     )
     parser.add_argument(
         "--position",
@@ -29,9 +29,7 @@ def parse_arguments() -> argparse.Namespace:
         help="Position for targeted base (usually the halfway point of the probe)",
     )
     parser.add_argument(
-        "--base",
-        default="T",
-        help="Base used as target in chosen position in probe"
+        "--base", default="T", help="Base used as target in chosen position in probe"
     )
     parser.add_argument(
         "--gc_min",
@@ -46,8 +44,7 @@ def parse_arguments() -> argparse.Namespace:
         help="Maximum allowed GC %% on either side of the chosen base",
     )
     parser.add_argument(
-        "--snp_file",
-        help="Optional file containing SNP locations in provided MSA"
+        "--snp_file", help="Optional file containing SNP locations in provided MSA"
     )
     parser.add_argument(
         "--red_zone_start",
@@ -89,43 +86,39 @@ def parse_arguments() -> argparse.Namespace:
         help="How many parallel processes to use to query jellyfish databases",
     )
     parser.add_argument(
-        "--log_file",
-        default="run.log",
-        help="File to output kmer comparison log"
+        "--log_file", default="run.log", help="File to output kmer comparison log"
     )
     parser.add_argument(
-        "--results_file",
-        default="kmer_results.fasta",
-        help="File to output results"
+        "--results_file", default="kmer_results.fasta", help="File to output results"
     )
     parser.add_argument(
-    "--verbose_log",
-    default=False,
-    help="include filtering result for every kmer in log in addition to summary"
+        "--verbose_log",
+        default=False,
+        help="include filtering result for every kmer in log in addition to summary",
     )
     parser.add_argument(
-    "--blacklist",
-    default=False,
-    help="file containing a taxon blacklist to be excluded from off target"
+        "--blacklist",
+        default=False,
+        help="file containing a taxon blacklist to be excluded from off target",
     )
     parser.add_argument(
-    "--taxon_table",
-    default="/lustre/scratch126/pam/teams/team230/sd28/lung-microbiome-visium/db/jelly_generator/taxonomy_table.tsv",
-    help="Translation table linking accession to taxonomy"
+        "--taxon_table",
+        default="/lustre/scratch126/pam/teams/team230/sd28/lung-microbiome-visium/db/jelly_generator/taxonomy_table.tsv",
+        help="Translation table linking accession to taxonomy",
     )
     parser.add_argument(
         "--blastdb",
         nargs="*",
-        help="One or more paths to (nt) BLAST databases to search for kmers"
+        help="One or more paths to (nt) BLAST databases to search for kmers",
     )
     parser.add_argument(
-        "--blast_output",
-        default="blast_results",
-        help="File to output BLAST results"
+        "--blast_output", default="blast_results", help="File to output BLAST results"
     )
     parser.add_argument(
         "--blast_config",
-        default=os.path.abspath(f"{os.path.dirname(__file__)}/../config/blast_params.json"),
-        help="JSON file of parameters to be used with blastn"
+        default=os.path.abspath(
+            f"{os.path.dirname(__file__)}/../config/blast_params.json"
+        ),
+        help="JSON file of parameters to be used with blastn",
     )
     return parser.parse_args()
