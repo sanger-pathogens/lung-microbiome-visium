@@ -13,7 +13,7 @@ def add_positional_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "db_path",
-        help="Path to database created with jelly generator",
+        help="Path to off-target database created with jelly generator",
     )
 
 
@@ -21,7 +21,7 @@ def add_snp_file_args(parser: argparse.ArgumentParser) -> None:
     snp_file_args = parser.add_argument_group("SNP file arguments")
     snp_file_options = snp_file_args.add_mutually_exclusive_group(required=True)
     snp_file_options.add_argument(
-        "--snp_file", help="Optional file containing SNP locations in provided MSA"
+        "--snp_file", help="File containing SNP locations in provided genome"
     )
     snp_file_options.add_argument(
         "--msa_file",
@@ -36,7 +36,7 @@ def add_kmer_args(parser: argparse.ArgumentParser) -> None:
         "--kmer_size",
         default=50,
         type=int,
-        help="Specified length of kmer (default = 50)",
+        help="Specified length of kmer",
     )
     kmer_args.add_argument(
         "--position",
