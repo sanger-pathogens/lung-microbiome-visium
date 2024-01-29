@@ -7,23 +7,29 @@ DEFAULT_BLAST_CONFIG = (
 )
 
 
-def add_positional_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "target_gene_file",
+def add_required_args(parser: argparse.ArgumentParser) -> None:
+    required_args = parser.add_argument_group("Required arguments")
+    required_args.add_argument(
+        "--target_gene_file",
+        required=True,
         help="A file containing a set of target genes in multi fasta format.",
     )
-    parser.add_argument(
-        "on_target_genome_file",
+    required_args.add_argument(
+        "--on_target_genome_file",
+        required=True,
         help="A reference genome for your target organism to verify position of target gene.",
     )
-    parser.add_argument(
-        "db_path",
+    required_args.add_argument(
+        "--db_path",
+        required=True,
         help="Path to off-target database created with jelly generator",
     )
 
 
 def add_snp_file_args(parser: argparse.ArgumentParser) -> None:
-    snp_file_args = parser.add_argument_group("SNP file arguments")
+    snp_file_args = parser.add_argument_group(
+        "SNP file arguments", "Please provide either --snp_file or --msa_file"
+    )
     snp_file_options = snp_file_args.add_mutually_exclusive_group(required=True)
     snp_file_options.add_argument(
         "--snp_file", help="File containing SNP locations in provided genome"
@@ -148,7 +154,7 @@ def parse_arguments() -> argparse.Namespace:
         description="Probe design tool",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    add_positional_args(parser)
+    add_required_args(parser)
     add_snp_file_args(parser)
     add_kmer_args(parser)
     add_snp_zone_args(parser)
