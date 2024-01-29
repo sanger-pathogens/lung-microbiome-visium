@@ -125,7 +125,7 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
         "--threads",
         default=16,
         type=int,
-        help="How many parallel processes to use to query jellyfish databases",
+        help="How many parallel processes to use to query jellyfish k-mer databases",
     )
     general_args.add_argument(
         "--results_file", default="kmer_results.fasta", help="File to output results"
