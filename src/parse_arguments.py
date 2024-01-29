@@ -105,7 +105,7 @@ def add_blast_args(parser: argparse.ArgumentParser) -> None:
     blast_args.add_argument(
         "--blastdb",
         nargs="*",
-        help="One or more paths to (nt) BLAST databases to search for kmers",
+        help="One or more paths to (nucleotide) BLAST databases to search for kmers",
     )
     blast_args.add_argument(
         "--blast_output", default="blast_results", help="File to output BLAST results"
