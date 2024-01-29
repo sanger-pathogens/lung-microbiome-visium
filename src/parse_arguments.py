@@ -1,5 +1,10 @@
 import argparse
-import os
+from pathlib import Path
+
+
+DEFAULT_BLAST_CONFIG = (
+    Path(__file__).parent.joinpath("../config/blast_params.json").resolve()
+)
 
 
 def add_positional_args(parser: argparse.ArgumentParser) -> None:
@@ -112,9 +117,7 @@ def add_blast_args(parser: argparse.ArgumentParser) -> None:
     )
     blast_args.add_argument(
         "--blast_config",
-        default=os.path.abspath(
-            f"{os.path.dirname(__file__)}/../config/blast_params.json"
-        ),
+        default=DEFAULT_BLAST_CONFIG,
         help="JSON file of parameters to be used with blastn",
     )
 
