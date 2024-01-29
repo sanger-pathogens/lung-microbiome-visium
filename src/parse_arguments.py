@@ -97,7 +97,7 @@ def add_taxonomy_args(parser: argparse.ArgumentParser) -> None:
     taxonomy_args = parser.add_argument_group("Taxonomy arguments")
     taxonomy_args.add_argument(
         "--blacklist",
-        help="file containing a taxon blacklist to be excluded from off target",
+        help="file containing a GTDB taxon blacklist to be excluded from off target",
     )
     taxonomy_args.add_argument(
         "--taxon_table",
