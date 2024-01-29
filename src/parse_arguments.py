@@ -97,7 +97,7 @@ def add_taxonomy_args(parser: argparse.ArgumentParser) -> None:
     taxonomy_args = parser.add_argument_group("Taxonomy arguments")
     taxonomy_args.add_argument(
         "--blacklist",
-        help="file containing a GTDB taxon blacklist to be excluded from off target",
+        help="File containing a GTDB taxon blacklist to be excluded from off target",
     )
     taxonomy_args.add_argument(
         "--taxon_table",
@@ -139,7 +139,7 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
     general_args.add_argument(
         "--verbose_log",
         action="store_true",
-        help="include filtering result for every kmer in log in addition to summary",
+        help="Include filtering result for every kmer in log in addition to summary",
     )
 
 
