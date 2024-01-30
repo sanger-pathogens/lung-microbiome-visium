@@ -298,9 +298,9 @@ def test_reverse_complement_green_zone_snps_invalid_kmer(run_script, args):
     )
     args.snp_file = f"{INTEGRATION_TEST_DATA}/snps_green_zone.txt"
     args.green_zone_threshold = 5
-    args.red_zone_start = 45
-    args.red_zone_end = 50
-    args.red_zone_threshold = 0
+    args.red_zone_start = 1
+    args.red_zone_end = 6
+    args.red_zone_threshold = 6
 
     # Act
     process = run_script(*args.list())
