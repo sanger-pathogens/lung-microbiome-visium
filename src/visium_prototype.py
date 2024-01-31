@@ -42,15 +42,15 @@ def validate_red_zone(start: int, end: int, kmer_size: int) -> tuple[int, int]:
     Validate red zone parameters
 
     Red zone parameters should give a closed (inclusive) interval [start, end], but the function will return a
-    range interval [start, end + 1).
+    range interval [start - 1, end).
     """
     if start is None:
-        start = 0
+        start = 1
     if end is None:
-        end = kmer_size - 1
+        end = kmer_size
     assert start < end
     assert end <= kmer_size
-    return (start, end + 1)
+    return (start - 1, end)
 
 
 def set_up_logging(log_file) -> None:
