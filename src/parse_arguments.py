@@ -1,5 +1,152 @@
 import argparse
-import os
+from pathlib import Path
+
+
+DEFAULT_BLAST_CONFIG = (
+    Path(__file__).parent.joinpath("../config/blast_params.json").resolve()
+)
+
+
+def add_required_args(parser: argparse.ArgumentParser) -> None:
+    required_args = parser.add_argument_group("Required arguments")
+    required_args.add_argument(
+        "--target_gene_file",
+        required=True,
+        help="A file containing a set of target genes in multi fasta format.",
+    )
+    required_args.add_argument(
+        "--on_target_genome_file",
+        required=True,
+        help="A reference genome for your target organism to verify position of target gene.",
+    )
+    required_args.add_argument(
+        "--db_path",
+        required=True,
+        help="Path to off-target database created with jelly generator",
+    )
+
+
+def add_snp_file_args(parser: argparse.ArgumentParser) -> None:
+    snp_file_args = parser.add_argument_group(
+        "SNP file arguments", "Please provide either --snp_file or --msa_file"
+    )
+    snp_file_options = snp_file_args.add_mutually_exclusive_group(required=True)
+    snp_file_options.add_argument(
+        "--snp_file", help="File containing SNP locations in provided genome"
+    )
+    snp_file_options.add_argument(
+        "--msa_file",
+        help="Multiple sequence alignment from pangenome analysis pipeline",
+    )
+    snp_file_args.add_argument("--ref_id", help="Reference ID in MSA file")
+
+
+def add_kmer_args(parser: argparse.ArgumentParser) -> None:
+    kmer_args = parser.add_argument_group("Kmer arguments")
+    kmer_args.add_argument(
+        "--kmer_size",
+        default=50,
+        type=int,
+        help="Specified length of kmer",
+    )
+    kmer_args.add_argument(
+        "--position",
+        # TODO Should we make this position a 1-based index (like we have for the red_zone and genomic coords in general)
+        default=24,
+        type=int,
+        help="Position for targeted base (usually the halfway point of the probe)",
+    )
+    kmer_args.add_argument(
+        "--base", default="T", help="Base used as target in chosen position in probe"
+    )
+    kmer_args.add_argument(
+        "--gc_min",
+        default=44,
+        type=float,
+        help="Minimum allowed GC %% on either side of the chosen base",
+    )
+    kmer_args.add_argument(
+        "--gc_max",
+        default=72,
+        type=float,
+        help="Maximum allowed GC %% on either side of the chosen base",
+    )
+
+
+def add_snp_zone_args(parser: argparse.ArgumentParser) -> None:
+    snp_zone_args = parser.add_argument_group("SNP zone arguments")
+    snp_zone_args.add_argument(
+        "--red_zone_start",
+        type=int,
+        help="Start (inclusive) of the zone where red_zone_threshold SNPs are allowed",
+    )
+    snp_zone_args.add_argument(
+        "--red_zone_end",
+        type=int,
+        help="End (inclusive) of the zone where red_zone_threshold SNPs are allowed",
+    )
+    snp_zone_args.add_argument(
+        "--red_zone_threshold",
+        type=int,
+        default=0,
+        help="Number of SNPs allowed in red zone (red_zone_start, red_zone_end)",
+    )
+    snp_zone_args.add_argument(
+        "--green_zone_threshold",
+        type=int,
+        default=5,
+        help="Number of SNPs allowed on each side of the red zone",
+    )
+
+
+def add_taxonomy_args(parser: argparse.ArgumentParser) -> None:
+    taxonomy_args = parser.add_argument_group("Taxonomy arguments")
+    taxonomy_args.add_argument(
+        "--blacklist",
+        help="File containing a GTDB taxon blacklist to be excluded from off target",
+    )
+    taxonomy_args.add_argument(
+        "--taxon_table",
+        help="Translation table linking accession to taxonomy",
+    )
+
+
+def add_blast_args(parser: argparse.ArgumentParser) -> None:
+    blast_args = parser.add_argument_group("BLAST arguments")
+    blast_args.add_argument(
+        "--blastdb",
+        nargs="*",
+        help="One or more paths to (nucleotide) BLAST databases to search for kmers",
+    )
+    blast_args.add_argument(
+        "--blast_output", default="blast_results", help="File to output BLAST results"
+    )
+    blast_args.add_argument(
+        "--blast_config",
+        default=DEFAULT_BLAST_CONFIG,
+        help="JSON file of parameters to be used with blastn",
+    )
+
+
+def add_general_args(parser: argparse.ArgumentParser) -> None:
+    general_args = parser.add_argument_group("General arguments")
+    general_args.add_argument(
+        "--threads",
+        default=16,
+        type=int,
+        help="How many parallel processes to use to query jellyfish k-mer databases",
+    )
+    general_args.add_argument(
+        "--results_file", default="kmer_results.fasta", help="File to output results"
+    )
+    general_args.add_argument(
+        "--log_file", default="run.log", help="File to output kmer comparison log"
+    )
+    general_args.add_argument(
+        "--verbose_log",
+        action="store_true",
+        help="Include filtering result for every kmer in log in addition to summary",
+    )
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -7,125 +154,12 @@ def parse_arguments() -> argparse.Namespace:
         description="Probe design tool",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument(
-        "--target_gene_file",
-        help="A file containing a set of target genes in multi fasta format.",
-    )
-    parser.add_argument(
-        "--on_target_genome_file",
-        help="A reference genome for your target organism to verify position of target gene.",
-    )
-    parser.add_argument(
-        "--kmer_size",
-        default=50,
-        type=int,
-        help="Specified length of kmer (default = 50)"
-    )
-    parser.add_argument(
-        "--position",
-        # TODO Should we make this position a 1-based index (like we have for the red_zone and genomic coords in general)
-        default=24,
-        type=int,
-        help="Position for targeted base (usually the halfway point of the probe)",
-    )
-    parser.add_argument(
-        "--base",
-        default="T",
-        help="Base used as target in chosen position in probe"
-    )
-    parser.add_argument(
-        "--gc_min",
-        default=44,
-        type=float,
-        help="Minimum allowed GC %% on either side of the chosen base",
-    )
-    parser.add_argument(
-        "--gc_max",
-        default=72,
-        type=float,
-        help="Maximum allowed GC %% on either side of the chosen base",
-    )
-    parser.add_argument(
-        "--snp_file",
-        help="Optional file containing SNP locations in provided MSA"
-    )
-    parser.add_argument(
-        "--red_zone_start",
-        type=int,
-        help="Start (inclusive) of the zone where red_zone_threshold SNPs are allowed",
-    )
-    parser.add_argument(
-        "--red_zone_end",
-        type=int,
-        help="End (inclusive) of the zone where red_zone_threshold SNPs are allowed",
-    )
-    parser.add_argument(
-        "--red_zone_threshold",
-        type=int,
-        default=0,
-        help="Number of SNPs allowed in red zone (red_zone_start, red_zone_end)",
-    )
-    parser.add_argument(
-        "--green_zone_threshold",
-        type=int,
-        default=5,
-        help="Number of SNPs allowed on each side of the red zone",
-    )
-    parser.add_argument(
-        "--msa_file",
-        default="/lustre/scratch125/pam/teams/team216/sd28/lung-microbiome-visium/pangenome_out/ppanggolin_output_DATE2023-09-01_HOUR12.54.01_PID187635/msa/all_genome_alignment.aln",
-        help="Multiple sequence alignment from pangenome analysis pipeline",
-    )
-    parser.add_argument("--ref_id", help="Reference ID in MSA file")
-    parser.add_argument(
-        "--db_path",
-        default="/lustre/scratch127/pam/others/jellyfish_db/results/",
-        help="Path to database created with jelly generator",
-    )
-    parser.add_argument(
-        "--threads",
-        default=16,
-        type=int,
-        help="How many parallel processes to use to query jellyfish databases",
-    )
-    parser.add_argument(
-        "--log_file",
-        default="run.log",
-        help="File to output kmer comparison log"
-    )
-    parser.add_argument(
-        "--results_file",
-        default="kmer_results.fasta",
-        help="File to output results"
-    )
-    parser.add_argument(
-    "--verbose_log",
-    default=False,
-    help="include filtering result for every kmer in log in addition to summary"
-    )
-    parser.add_argument(
-    "--blacklist",
-    default=False,
-    help="file containing a taxon blacklist to be excluded from off target"
-    )
-    parser.add_argument(
-    "--taxon_table",
-    default="/lustre/scratch126/pam/teams/team230/sd28/lung-microbiome-visium/db/jelly_generator/taxonomy_table.tsv",
-    help="Translation table linking accession to taxonomy"
-    )
-    parser.add_argument(
-        "--blastdb",
-        nargs="*",
-        help="One or more paths to (nt) BLAST databases to search for kmers"
-    )
-    parser.add_argument(
-        "--blast_output",
-        default="blast_results",
-        help="File to output BLAST results"
-    )
-    parser.add_argument(
-        "--blast_config",
-        default=os.path.abspath(f"{os.path.dirname(__file__)}/../config/blast_params.json"),
-        help="JSON file of parameters to be used with blastn"
-    )
+    add_required_args(parser)
+    add_snp_file_args(parser)
+    add_kmer_args(parser)
+    add_snp_zone_args(parser)
+    add_taxonomy_args(parser)
+    add_blast_args(parser)
+    add_general_args(parser)
+
     return parser.parse_args()
