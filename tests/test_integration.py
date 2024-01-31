@@ -25,13 +25,17 @@ class CmdArgs:
         self.red_zone_end = 29
         self.red_zone_threshold = 0
         self.green_zone_threshold = 5
-        self.msa_file = ""
         self.ref_id = ""
         self.threads = 1
         self.log_file = log_file
         self.results_file = results_file
         self.blacklist = ""
         self.taxon_table = ""
+
+    def use_msa_file(self, msa_file=""):
+        if hasattr(self, "snp_file"):
+            del self.snp_file
+        self.msa_file = msa_file
 
     def list(self, verbose_log=True):
         cmd_args = []
