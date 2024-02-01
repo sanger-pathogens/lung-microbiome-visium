@@ -5,7 +5,7 @@ from Bio.Align import MultipleSeqAlignment
 from msa_utils import get_sequence_in_msa, get_base_coordinates, get_ref_position_in_msa
 
 
-def get_snp_dict_from_file(snp_file: str) -> dict[str, int]:
+def get_snp_dict_from_file(snp_file: str) -> dict[int, int]:
     """
     Reads a file of SNP locations and frequencies into a dict
 
@@ -16,7 +16,7 @@ def get_snp_dict_from_file(snp_file: str) -> dict[str, int]:
     with open(snp_file, newline="") as snp_locations:
         reader = csv.DictReader(snp_locations, fieldnames=["location", "frequency"])
         for snp in reader:
-            snp_location = snp["location"]
+            snp_location = int(snp["location"]) - 1  # make 0-based
             snp_frequency = snp["frequency"]
             if snp_frequency is None:
                 snp_dict[snp_location] = snp_frequency
@@ -133,7 +133,7 @@ def get_snp_positions_in_ref_region(start: int, end: int, snp_dict: dict) -> boo
     """
     assert start <= end
 
-    return [position for position in range(start, end) if str(position) in snp_dict]
+    return [position for position in range(start, end) if position in snp_dict]
 
 
 def exceeds_snps_threshold_in_region(

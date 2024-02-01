@@ -38,7 +38,7 @@ def test_ref_position_list():
 
 @pytest.fixture
 def snp_dict_from_snp_file():
-    return {"1": None, "3": None}
+    return {1: None, 3: None}
 
 
 @pytest.fixture
@@ -48,7 +48,7 @@ def snp_dict_from_msa():
 
 def test_get_snp_dict_from_file(test_snp_file):
     output = get_snp_dict_from_file(test_snp_file)
-    assert output == {"1": None, "2": None, "3": None, "4": None}
+    assert output == {0: None, 1: None, 2: None, 3: None}
 
 
 def test_generate_snp_dict_for_msa(test_msa):
