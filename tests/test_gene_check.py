@@ -38,12 +38,14 @@ def test_find_genes_in_reference_all_found(capsys, mab_0416c_seq, mab_3891c_seq)
         "seq": mab_0416c_seq.upper(),
         "start_coord": 0,
         "end_coord": 675,
+        "strand": "+",
     }
     assert result[1]._asdict() == {
         "name": "MAB_3891c",
         "seq": mab_3891c_seq.upper(),
         "start_coord": 720,
         "end_coord": 1371,
+        "strand": "+",
     }
 
 

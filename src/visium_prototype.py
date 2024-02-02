@@ -91,7 +91,7 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
     for gene in genes:
         kmers_dict = find_kmers(gene.seq, args.kmer_size)
 
-        sorted_kmers = convert_to_named_tuples(kmers_dict, gene.start_coord, gene.name)
+        sorted_kmers = convert_to_named_tuples(kmers_dict, gene.start_coord, gene.end_coord, gene.name, gene.strand)
 
         print(f"{len(sorted_kmers)} total kmers to check in {gene.name}")
         logging.info(f"checking {len(sorted_kmers)} kmers for {gene.name}")
@@ -171,6 +171,7 @@ def kmer_filter_status(
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
     acceptable_hits = get_hits_with_acceptable_snps(
         kmer_tuple.coords,
+        kmer_tuple.strand,
         snp_dict,
         red_zone,
         args.green_zone_threshold,
