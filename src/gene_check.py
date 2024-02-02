@@ -63,7 +63,7 @@ def find_genes_in_reference(
     test_gene_file: str, reference_genome_file: str
 ) -> namedtuple:
     """
-    This function finds genes from a test file in a reference genome file using the get_genes function and returns a list of named tuples of gene names, sequences and coordinates.
+    This function finds genes from a test file in a reference genome file using the get_genes function and returns a list of named tuples of gene names, sequences, coordinates and strands.
 
     Parameters:
         - test_gene_file (str): Path to the file containing genes being tested.
@@ -76,20 +76,22 @@ def find_genes_in_reference(
     ref = get_genes(reference_genome_file)
     test_complement = reverse_complement(test)
 
-    gene_tuple = namedtuple("gene_tuple", ("name", "seq", "start_coord", "end_coord"))
+    gene_tuple = namedtuple("gene_tuple", ("name", "seq", "start_coord", "end_coord", "strand"))
 
     genes = []
     failed_genes = []
     for genome_name, genome_sequence in ref.items():
         for gene_name, gene_sequence in test.items():  # Loop over dictionary
             start = genome_sequence.lower().find(gene_sequence.lower())
+            strand = "+"
             if start == -1:
                 start = genome_sequence.lower().find(test_complement[gene_name].lower())
+                strand = "-"
                 if start == -1:
                     failed_genes.append(gene_name)
                     continue
             end = start + len(gene_sequence)
-            genes.append(gene_tuple(gene_name, gene_sequence.upper(), start, end))
+            genes.append(gene_tuple(gene_name, gene_sequence.upper(), start, end, strand))
 
     if failed_genes:
         raise GeneNotFoundError(

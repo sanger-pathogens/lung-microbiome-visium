@@ -19,27 +19,32 @@ def find_kmers(seq: str, kmer_size: int):
     return kmerdict
 
 
-def convert_to_named_tuples(kmer_dict: dict, gene_start_coord: int, gene_name: str):
+def convert_to_named_tuples(kmer_dict: dict, gene_start_coord: int, gene_end_coord: int, gene_name: str, gene_strand: str):
     """
     Take in a kmer dictionary of kmer as key and start positions as values
 
     :params kmer_dict: kmer dict of kmer : start positions
     :params gene_start_coord: start coord of gene that kmers are within
     :returns: List of namedtuples in the pattern
-    (kmer=kmer of specified length, coords=coords of kmer occurrences, gene=gene name, count=total count, accepted_hits=list to be filled with coords of accepted kmer occurrences)
+    (kmer=kmer of specified length, coords=coords of kmer occurrences, gene=gene name, strand=strand kmer is found on, count=total count, accepted_hits=list to be filled with coords of accepted kmer occurrences)
     """
 
     kmerlist = []
 
     kmer_tuple = namedtuple(
-        "kmers_tuple", ("kmer", "coords", "gene", "count", "accepted_hits")
+        "kmers_tuple", ("kmer", "coords", "gene", "strand", "count", "accepted_hits")
     )
     for kmer, starts in kmer_dict.items():
         coords = []
         for start in starts:
-            coords.append(
-                (gene_start_coord + start, gene_start_coord + start + len(kmer))
-            )
-        kmerlist.append(kmer_tuple(kmer.upper(), coords, gene_name, len(coords), []))
+            if gene_strand == "+":
+                coords.append(
+                    (gene_start_coord + start, gene_start_coord + start + len(kmer))
+                )
+            else:
+                coords.append(
+                    (gene_end_coord - start - len(kmer), gene_end_coord - start)
+                )
+        kmerlist.append(kmer_tuple(kmer.upper(), coords, gene_name, gene_strand, len(coords), []))
 
     return kmerlist
