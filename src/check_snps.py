@@ -5,7 +5,7 @@ from Bio.Align import MultipleSeqAlignment
 from msa_utils import get_sequence_in_msa, get_base_coordinates, get_ref_position_in_msa
 
 
-def get_snp_dict_from_file(snp_file: str) -> dict[str, int]:
+def get_snp_dict_from_file(snp_file: str) -> dict[int, int]:
     """
     Reads a file of SNP locations and frequencies into a dict
 
@@ -16,7 +16,7 @@ def get_snp_dict_from_file(snp_file: str) -> dict[str, int]:
     with open(snp_file, newline="") as snp_locations:
         reader = csv.DictReader(snp_locations, fieldnames=["location", "frequency"])
         for snp in reader:
-            snp_location = snp["location"]
+            snp_location = int(snp["location"]) - 1  # make 0-based
             snp_frequency = snp["frequency"]
             if snp_frequency is None:
                 snp_dict[snp_location] = snp_frequency
@@ -79,6 +79,7 @@ def get_snps(
 
 def get_hits_with_acceptable_snps(
     hits: list[tuple[int, int]],
+    strand: str,
     snp_dict: dict[str, list[int]],
     red_zone: tuple[int, int],
     green_zone_threshold: int,
@@ -91,6 +92,7 @@ def get_hits_with_acceptable_snps(
     for hit in hits:
         if snps_allowed(
             hit,
+            strand,
             snp_dict,
             red_zone,
             green_zone_threshold,
@@ -102,6 +104,7 @@ def get_hits_with_acceptable_snps(
 
 def snps_allowed(
     kmer_range: tuple[int, int],
+    strand: str,
     snp_dict: dict,
     red_zone: tuple[int, int],
     green_zone_threshold: int,
@@ -111,9 +114,9 @@ def snps_allowed(
     Determines whether SNPS in the kmer are within thresholds
     """
     abs_red_zone_start, abs_red_zone_end = get_absolute_coordinates(
-        kmer_range[0], red_zone[0], red_zone[1]
+        kmer_range[0], kmer_range[1], red_zone[0], red_zone[1], strand
     )
-    abs_green_zones = get_green_zones(kmer_range, red_zone)
+    abs_green_zones = get_green_zones(kmer_range, red_zone, strand)
     if exceeds_snps_threshold_in_region(
         abs_red_zone_start, abs_red_zone_end, snp_dict, threshold=red_zone_threshold
     ):
@@ -133,7 +136,7 @@ def get_snp_positions_in_ref_region(start: int, end: int, snp_dict: dict) -> boo
     """
     assert start <= end
 
-    return [position for position in range(start, end) if str(position) in snp_dict]
+    return [position for position in range(start, end) if position in snp_dict]
 
 
 def exceeds_snps_threshold_in_region(
@@ -151,26 +154,31 @@ def exceeds_snps_threshold_in_region(
     return False
 
 
-def get_absolute_coordinates(abs_start: int, start: int, end: int) -> tuple[int, int]:
+def get_absolute_coordinates(abs_start: int, abs_end: int, start: int, end: int, strand: str) -> tuple[int, int]:
     """
     Return the coordinates of (start, end) as a genomic interval
 
     :param abs_start: coordinate of the start of a region of interest in reference
     :param start: start of the interval relative to the given abs_start
     :param end: end of the interval relative to the given abs_start
+    :param strand: strand that the region is on, if negative start from the end
     """
     assert start < end
-    interval_start = abs_start + start
-    interval_end = abs_start + end
+    if strand == "+":
+        interval_start = abs_start + start
+        interval_end = abs_start + end
+    else:
+        interval_start = abs_end - end
+        interval_end = abs_end - start
     return interval_start, interval_end
 
 
 def get_green_zones(
-    kmer_range: tuple[int, int], red_zone: tuple[int, int]
+    kmer_range: tuple[int, int], red_zone: tuple[int, int], strand: str
 ) -> list[tuple[int, int]]:
     kmer_start, kmer_end = kmer_range
     red_zone_start, red_zone_end = get_absolute_coordinates(
-        kmer_range[0], red_zone[0], red_zone[1]
+        kmer_start, kmer_end, red_zone[0], red_zone[1], strand
     )
     if (red_zone_start, red_zone_end) == (kmer_start, kmer_end):
         return []

@@ -38,7 +38,7 @@ def test_ref_position_list():
 
 @pytest.fixture
 def snp_dict_from_snp_file():
-    return {"1": None, "3": None}
+    return {1: None, 3: None}
 
 
 @pytest.fixture
@@ -48,7 +48,7 @@ def snp_dict_from_msa():
 
 def test_get_snp_dict_from_file(test_snp_file):
     output = get_snp_dict_from_file(test_snp_file)
-    assert output == {"1": None, "2": None, "3": None, "4": None}
+    assert output == {0: None, 1: None, 2: None, 3: None}
 
 
 def test_generate_snp_dict_for_msa(test_msa):
@@ -97,24 +97,24 @@ def test_get_snps(test_msa, test_ref_position_list):
 
 def test_get_hits_with_acceptable_snps(snp_dict_from_snp_file):
     hits = [(2, 5), (1, 5)]
-    result = get_hits_with_acceptable_snps(hits, snp_dict_from_snp_file, (1, 3), 0, 1)
+    result = get_hits_with_acceptable_snps(hits, "+", snp_dict_from_snp_file, (1, 3), 0, 1)
     assert result == [(2, 5)]
 
 
 def test_get_hits_with_acceptable_snps(snp_dict_from_snp_file):
     hits = [(2, 5), (1, 5)]
-    result = get_hits_with_acceptable_snps(hits, snp_dict_from_snp_file, (1, 3), 0, 1)
+    result = get_hits_with_acceptable_snps(hits, "+", snp_dict_from_snp_file, (1, 3), 0, 1)
     assert result == [(2, 5)]
 
 
 def test_snps_allowed(snp_dict_from_snp_file):
     kmer_range = (2, 5)
     red_zone = (1, 3)
-    assert snps_allowed(kmer_range, snp_dict_from_snp_file, red_zone, 1, 0) == False
-    assert snps_allowed(kmer_range, snp_dict_from_snp_file, red_zone, 1, 1) == True
+    assert snps_allowed(kmer_range, "+", snp_dict_from_snp_file, red_zone, 1, 0) == False
+    assert snps_allowed(kmer_range, "+", snp_dict_from_snp_file, red_zone, 1, 1) == True
     kmer_range = (1, 5)
     # Note that below we invert the roles of the green zone and red zone (fewer SNPs tolerated in green zone than red zone)
-    assert snps_allowed(kmer_range, snp_dict_from_snp_file, red_zone, 0, 1) == False
+    assert snps_allowed(kmer_range, "+", snp_dict_from_snp_file, red_zone, 0, 1) == False
 
 
 def test_get_snp_positions_in_ref_region(snp_dict_from_msa):
@@ -134,13 +134,13 @@ def test_exceeds_snps_threshold_in_region(snp_dict_from_snp_file):
 
 
 def test_get_absolute_coordinates():
-    assert get_absolute_coordinates(10, 2, 5) == (12, 15)
-    assert get_absolute_coordinates(5, 0, 3) == (5, 8)
+    assert get_absolute_coordinates(10, 20, 2, 5, "+") == (12, 15)
+    assert get_absolute_coordinates(5, 10, 0, 3, "+") == (5, 8)
 
 
 def test_get_green_zones():
     kmer_range = (2, 6)
     red_zone = (1, 3)
-    assert get_green_zones(kmer_range, red_zone) == [(2, 3), (5, 6)]
+    assert get_green_zones(kmer_range, red_zone, "+") == [(2, 3), (5, 6)]
     red_zone = (3, 4)
-    assert get_green_zones(kmer_range, red_zone) == [(2, 5)]
+    assert get_green_zones(kmer_range, red_zone, "+") == [(2, 5)]

@@ -42,15 +42,15 @@ def validate_red_zone(start: int, end: int, kmer_size: int) -> tuple[int, int]:
     Validate red zone parameters
 
     Red zone parameters should give a closed (inclusive) interval [start, end], but the function will return a
-    range interval [start, end + 1).
+    range interval [start - 1, end).
     """
     if start is None:
-        start = 0
+        start = 1
     if end is None:
-        end = kmer_size - 1
+        end = kmer_size
     assert start < end
     assert end <= kmer_size
-    return (start, end + 1)
+    return (start - 1, end)
 
 
 def set_up_logging(log_file) -> None:
@@ -91,7 +91,7 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
     for gene in genes:
         kmers_dict = find_kmers(gene.seq, args.kmer_size)
 
-        sorted_kmers = convert_to_named_tuples(kmers_dict, gene.start_coord, gene.name)
+        sorted_kmers = convert_to_named_tuples(kmers_dict, gene.start_coord, gene.end_coord, gene.name, gene.strand)
 
         print(f"{len(sorted_kmers)} total kmers to check in {gene.name}")
         logging.info(f"checking {len(sorted_kmers)} kmers for {gene.name}")
@@ -171,6 +171,7 @@ def kmer_filter_status(
     red_zone = validate_red_zone(args.red_zone_start, args.red_zone_end, args.kmer_size)
     acceptable_hits = get_hits_with_acceptable_snps(
         kmer_tuple.coords,
+        kmer_tuple.strand,
         snp_dict,
         red_zone,
         args.green_zone_threshold,
