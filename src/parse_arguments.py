@@ -102,8 +102,14 @@ def add_snp_zone_args(parser: argparse.ArgumentParser) -> None:
 def add_taxonomy_args(parser: argparse.ArgumentParser) -> None:
     taxonomy_args = parser.add_argument_group("Taxonomy arguments")
     taxonomy_args.add_argument(
-        "--blacklist",
+        "--blacklist_taxon",
+        default=False,
         help="File containing a GTDB taxon blacklist to be excluded from off target",
+    )
+    taxonomy_args.add_argument(
+    "--blacklist_accession",
+    default=False,
+    help="file containing a accession blacklist to be excluded from off target"
     )
     taxonomy_args.add_argument(
         "--taxon_table",
@@ -146,6 +152,11 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
         "--verbose_log",
         action="store_true",
         help="Include filtering result for every kmer in log in addition to summary",
+    )
+    general_args.add_argument(
+    "--ncbi_help_email",
+    default="pathdevg@sanger.ac.uk",
+    help="Email required by NCBI to assist or contact user based on issues with DB searches"
     )
 
 

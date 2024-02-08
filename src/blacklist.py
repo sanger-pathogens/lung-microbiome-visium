@@ -15,16 +15,14 @@ def contstruct_db_paths(db_list: list, db_base: Path):
     path_list = []
     for accession in db_list:
         accession_parts = accession.split('_')
-        accession_segment = accession_parts[2][:6]
+        accession_segment = accession_parts[1][:6]
         first_three, second_three = accession_segment[:3], accession_segment[3:6]
-        file_name = f"{accession_parts[1]}_{accession_parts[2].split('.')[0]}.jf"
-        new_path = db_base / accession_parts[1] / first_three / second_three / file_name
+        file_name = f"{accession_parts[0]}_{accession_parts[1].split('.')[0]}.jf"
+        new_path = db_base / accession_parts[0] / first_three / second_three / file_name
         path_list.append(new_path)
     return path_list 
 
-
-
-def remove_blacklisted_paths(jelly_db_files: list, taxon_blacklist: Path, taxon_table: Path, base_path: Path):
+def create_taxon_blacklist(taxon_blacklist: Path, taxon_table: Path, base_path: Path):
     """
     Basic funtion to take the list of jellyfish db files and a list of taxon's to exclude from the list
 
@@ -54,10 +52,29 @@ def remove_blacklisted_paths(jelly_db_files: list, taxon_blacklist: Path, taxon_
 
     for species_to_remove in set(blacklist):
         for i in acccessions_in_list[species_to_remove]:
-            accessions_to_remove.append(i)
+            #In order to remove the start _ from taxon table i.e. RS_ this helps
+            #line up to normal accession assembly input
+            just_accession = "_".join(i.split("_")[1:])
+            accessions_to_remove.append(just_accession)
 
     blacklist_pathlist = contstruct_db_paths(accessions_to_remove, base_path)
 
-    cleaned_pathlist = [path for path in jelly_db_files if path not in blacklist_pathlist]
+    return blacklist_pathlist
 
-    return cleaned_pathlist
+def create_accession_blacklist(accession_blacklist: Path, base_path: Path):
+    """
+    Basic funtion to take the list of jellyfish db files and a list of taxon's to exclude from the list
+
+    params: a file containing accessions to be excluded before checking the off target
+
+    params: a table used with jellyfish_generator that associates taxon_ID to the taxon identifier
+    params: the base folder path to which the jellyfish databases are saved to
+
+    returns: a list of paths to jf databases with the provided taxons to be excluded removed
+    """
+    with open(accession_blacklist) as file:
+        blacklist = [line.rstrip() for line in file]   
+
+    blacklist_pathlist = contstruct_db_paths(set(blacklist), base_path)
+
+    return blacklist_pathlist
