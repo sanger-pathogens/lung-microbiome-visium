@@ -29,7 +29,8 @@ class CmdArgs:
         self.threads = 1
         self.log_file = log_file
         self.results_file = results_file
-        self.blacklist = ""
+        self.blacklist_taxon = ""
+        self.blacklist_accession = ""
         self.taxon_table = ""
 
     def use_msa_file(self, msa_file=""):
