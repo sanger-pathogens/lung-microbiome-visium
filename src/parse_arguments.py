@@ -17,12 +17,12 @@ def add_required_args(parser: argparse.ArgumentParser) -> None:
     required_args.add_argument(
         "--on_target_genome_file",
         required=True,
-        help="A reference genome for your target organism to verify position of target gene.",
+        help="A reference genome (fasta) for your target organism",
     )
     required_args.add_argument(
         "--db_path",
         required=True,
-        help="Path to off-target database created with jelly generator",
+        help="Path to a directory containing off-target jellyfish databases",
     )
 
 
@@ -32,7 +32,7 @@ def add_snp_file_args(parser: argparse.ArgumentParser) -> None:
     )
     snp_file_options = snp_file_args.add_mutually_exclusive_group(required=True)
     snp_file_options.add_argument(
-        "--snp_file", help="File containing SNP locations in provided genome"
+        "--snp_file", help="File containing 1-based SNP locations in provided genome"
     )
     snp_file_options.add_argument(
         "--msa_file",
@@ -54,7 +54,7 @@ def add_kmer_args(parser: argparse.ArgumentParser) -> None:
         # TODO Should we make this position a 1-based index (like we have for the red_zone and genomic coords in general)
         default=24,
         type=int,
-        help="Position for targeted base (usually the halfway point of the probe)",
+        help="0-based position for targeted base (usually the halfway point of the probe)",
     )
     kmer_args.add_argument(
         "--base", default="T", help="Base used as target in chosen position in probe"
@@ -78,12 +78,12 @@ def add_snp_zone_args(parser: argparse.ArgumentParser) -> None:
     snp_zone_args.add_argument(
         "--red_zone_start",
         type=int,
-        help="Start (inclusive) of the zone where red_zone_threshold SNPs are allowed",
+        help="Start (inclusive, 1-based) of the zone where red_zone_threshold SNPs are allowed",
     )
     snp_zone_args.add_argument(
         "--red_zone_end",
         type=int,
-        help="End (inclusive) of the zone where red_zone_threshold SNPs are allowed",
+        help="End (inclusive, 1-based) of the zone where red_zone_threshold SNPs are allowed",
     )
     snp_zone_args.add_argument(
         "--red_zone_threshold",
@@ -103,17 +103,15 @@ def add_taxonomy_args(parser: argparse.ArgumentParser) -> None:
     taxonomy_args = parser.add_argument_group("Taxonomy arguments")
     taxonomy_args.add_argument(
         "--blacklist_taxon",
-        default=False,
-        help="File containing a GTDB taxon blacklist to be excluded from off target",
+        help="File containing GTDB taxonomies to exclude from off-target search, use with --taxon_table",
     )
     taxonomy_args.add_argument(
-    "--blacklist_accession",
-    default=False,
-    help="file containing a accession blacklist to be excluded from off target"
+        "--blacklist_accession",
+        help="File containing accessions to exclude from off-target search"
     )
     taxonomy_args.add_argument(
         "--taxon_table",
-        help="Translation table linking accession to taxonomy",
+        help="Translation table linking accession to taxonomy, required if using --blacklist_taxon",
     )
 
 
