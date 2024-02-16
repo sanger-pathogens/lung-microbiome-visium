@@ -154,7 +154,7 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
     general_args.add_argument(
         "--translate_off_target",
         action="store_true",
-        help="When an off target is found translate into species name - this querys Entrez and can add to runtime"
+        help="Show the species for off target hits. WARNING: This option can add to runtime."
     ),
     general_args.add_argument(
         "--progress_bar",
