@@ -118,7 +118,7 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
     for count, kmer in enumerate(filtered_kmers, 1):
         logging.info(f"checking {kmer.kmer} {count}/{len(filtered_kmers)}")
         print(f"{count}/{len(filtered_kmers)}")
-        if kmer_not_in_off_target(kmer, args.ncbi_help_email, args.threads, jelly_db_files):
+        if kmer_not_in_off_target(kmer, args.translate_off_target, args.progress_bar, args.ncbi_help_email, args.threads, jelly_db_files):
             kmer_candidates.append(kmer)
     return kmer_candidates
 
@@ -188,16 +188,21 @@ def kmer_filter_status(
 
 def kmer_not_in_off_target(
     kmer: namedtuple,
+    translate_off_target: bool,
+    progress_bar: bool,
     ncbi_help_email: str,
     threads: int,
     jelly_db_files: list,
 ) -> bool:
-    kmer_off_target_hits = get_off_target_hits(threads, kmer, jelly_db_files)
+    kmer_off_target_hits = get_off_target_hits(threads, kmer, jelly_db_files, progress_bar)
     if kmer_off_target_hits:
         taxa = {}
         for accession, count in kmer_off_target_hits:
-            translated_taxonony = taxonid2taxonname(accession2taxid(accession), ncbi_help_email)
-            taxa[translated_taxonony] = count
+            if translate_off_target:
+                off_target_name = taxonid2taxonname(accession2taxid(accession), ncbi_help_email)
+            else:
+                off_target_name = accession
+            taxa[off_target_name] = count
         formatted_off_target = ', '.join(f"{k}:{v}" for k, v in taxa.items())
         logging.info(
             f"kmer failed as it was seen {len(taxa)} times in off target(s) {formatted_off_target} : {kmer.kmer}"
