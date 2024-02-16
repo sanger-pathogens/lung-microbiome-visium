@@ -150,6 +150,12 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
         "--verbose_log",
         action="store_true",
         help="Include filtering result for every kmer in log in addition to summary",
+    ),
+    general_args.add_argument(
+        "--translate_off_target",
+        type=bool,
+        default=False,
+        help="When an off target is found translate into species name - this querys Entrez and can add to runtime"
     )
     general_args.add_argument(
         "--ncbi_help_email",

@@ -188,6 +188,7 @@ def kmer_filter_status(
 
 def kmer_not_in_off_target(
     kmer: namedtuple,
+    translate_off_target: bool,
     ncbi_help_email: str,
     threads: int,
     jelly_db_files: list,
@@ -196,8 +197,11 @@ def kmer_not_in_off_target(
     if kmer_off_target_hits:
         taxa = {}
         for accession, count in kmer_off_target_hits:
-            translated_taxonony = taxonid2taxonname(accession2taxid(accession), ncbi_help_email)
-            taxa[translated_taxonony] = count
+            if translate_off_target:
+                off_target_name = taxonid2taxonname(accession2taxid(accession), ncbi_help_email)
+            else:
+                off_target_name = accession
+            taxa[off_target_name] = count
         formatted_off_target = ', '.join(f"{k}:{v}" for k, v in taxa.items())
         logging.info(
             f"kmer failed as it was seen {len(taxa)} times in off target(s) {formatted_off_target} : {kmer.kmer}"
