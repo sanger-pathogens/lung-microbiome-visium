@@ -153,8 +153,7 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
     ),
     general_args.add_argument(
         "--translate_off_target",
-        type=bool,
-        default=False,
+        action="store_true",
         help="When an off target is found translate into species name - this querys Entrez and can add to runtime"
     ),
     general_args.add_argument(
