@@ -158,10 +158,10 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
         help="When an off target is found translate into species name - this querys Entrez and can add to runtime"
     ),
     general_args.add_argument(
-        "--disable_progress_bar",
-        type=bool,
-        default=False,
-        help="supply this flag to disable the progress bar showing off target database searches"
+        "--progress_bar",
+        action="store_false",
+        default=True,
+        help="Show the progress bar showing off target database searches"
     ),
     general_args.add_argument(
         "--ncbi_help_email",
