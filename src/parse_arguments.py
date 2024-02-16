@@ -159,7 +159,6 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
     general_args.add_argument(
         "--progress_bar",
         action="store_false",
-        default=True,
         help="Show the progress bar showing off target database searches"
     ),
     general_args.add_argument(
