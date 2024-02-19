@@ -110,6 +110,9 @@ SNP locations are used to assess if there are more than a given threshold of SNP
 201
 ```
 
+##### Red & green zones
+The red zone start and end define a relative region of the probe that is typically allowed less SNPs (e.g. the area surrounding the target base), with the limit specified by the `red_zone_threshold` argument. The green zone is the rest of the probe, with SNP threshold specified by the `green_zone_threshold` argument. If a red zone is not specified, it will cover the whole probe and there will not be a green zone.
+
 ##### Blacklist taxon
 Taxonomy hierarchy paths can be generated from [GTDB](https://gtdb.ecogenomic.org/) by searching on multiple fields. A line in the file may look like this:
 ```
