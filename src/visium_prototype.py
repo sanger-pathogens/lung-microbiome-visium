@@ -235,7 +235,7 @@ def kmer_not_in_off_target(
         return False
 
     logging.info(
-        f"kmer with acceptable number of snps and no copies in the off targets found between {kmer.accepted_hits}: {kmer.kmer}"
+        f"kmer with acceptable number of snps and copies in the off targets found between {kmer.accepted_hits}: {kmer.kmer}"
     )
     return True
 
