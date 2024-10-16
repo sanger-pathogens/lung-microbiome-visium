@@ -121,7 +121,7 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
     for count, kmer in enumerate(filtered_kmers, 1):
         logging.info(f"checking {kmer.kmer} {count}/{len(filtered_kmers)}")
         print(f"{count}/{len(filtered_kmers)}")
-        if kmer_not_in_off_target(
+        if kmer_has_acceptable_off_targets(
             kmer,
             args.translate_off_target,
             args.progress_bar,
