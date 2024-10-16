@@ -113,6 +113,12 @@ def add_taxonomy_args(parser: argparse.ArgumentParser) -> None:
         "--taxon_table",
         help="Translation table linking accession to taxonomy, required if using --blacklist_taxon",
     )
+    taxonomy_args.add_argument(
+        "--accepted_off_target_hits",
+        type=int,
+        default = 0,
+        help="Accepted off-target hits before failing a kmer",
+    ),
 
 
 def add_blast_args(parser: argparse.ArgumentParser) -> None:
