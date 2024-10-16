@@ -92,7 +92,9 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
     for gene in genes:
         kmers_dict = find_kmers(gene.seq, args.kmer_size)
 
-        sorted_kmers = convert_to_named_tuples(kmers_dict, gene.start_coord, gene.end_coord, gene.name, gene.strand)
+        sorted_kmers = convert_to_named_tuples(
+            kmers_dict, gene.start_coord, gene.end_coord, gene.name, gene.strand
+        )
 
         print(f"{len(sorted_kmers)} total kmers to check in {gene.name}")
         logging.info(f"checking {len(sorted_kmers)} kmers for {gene.name}")
@@ -107,8 +109,9 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
                 fail_reason[filter_result] += 1
 
         accepted_count = log_by_gene(fail_reason, gene.name, len(sorted_kmers))
-        logging.info(f"{accepted_count} being checked against off-targets for {gene.name}")
-        
+        logging.info(
+            f"{accepted_count} being checked against off-targets for {gene.name}"
+        )
 
     logging.info(f"--------- checking filtered kmers ---------")
 
@@ -118,20 +121,36 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
     for count, kmer in enumerate(filtered_kmers, 1):
         logging.info(f"checking {kmer.kmer} {count}/{len(filtered_kmers)}")
         print(f"{count}/{len(filtered_kmers)}")
-        if kmer_not_in_off_target(kmer, args.translate_off_target, args.progress_bar, args.ncbi_help_email, args.threads, jelly_db_files):
+        if kmer_has_acceptable_off_targets(
+            kmer,
+            args.translate_off_target,
+            args.progress_bar,
+            args.ncbi_help_email,
+            args.threads,
+            jelly_db_files,
+            args.accepted_off_target_hits,
+        ):
             kmer_candidates.append(kmer)
     return kmer_candidates
+
 
 def on_target_reporting(on_target_hits: int, kmer_tuple: namedtuple):
     match on_target_hits:
         case _ if on_target_hits == 0:
-            logging.info(f"kmer from input {kmer_tuple.gene} was not found in on-target seqeunces entirely: {kmer_tuple.kmer} {on_target_hits}")
+            logging.info(
+                f"kmer from input {kmer_tuple.gene} was not found in on-target seqeunces entirely: {kmer_tuple.kmer} {on_target_hits}"
+            )
 
         case _ if on_target_hits > kmer_tuple.count:
-            logging.info(f"kmer from {kmer_tuple.gene} was found outside of the target gene in on-target seqeunces: {kmer_tuple.kmer} {on_target_hits}")
+            logging.info(
+                f"kmer from {kmer_tuple.gene} was found outside of the target gene in on-target seqeunces: {kmer_tuple.kmer} {on_target_hits}"
+            )
 
         case _ if on_target_hits < kmer_tuple.count:
-            logging.info(f"kmer from {kmer_tuple.gene} was found less often then in the target gene alone - is input correct: {kmer_tuple.kmer} {on_target_hits}")
+            logging.info(
+                f"kmer from {kmer_tuple.gene} was found less often then in the target gene alone - is input correct: {kmer_tuple.kmer} {on_target_hits}"
+            )
+
 
 def log_by_gene(fail_reasons: dict, gene, total_kmers):
     logging.info(f"from {total_kmers} in {gene}")
@@ -139,7 +158,6 @@ def log_by_gene(fail_reasons: dict, gene, total_kmers):
         logging.info(f"{failed_on}: {count}/{total_kmers}")
         total_kmers -= count
     return total_kmers
-        
 
 
 def kmer_filter_status(
@@ -151,7 +169,9 @@ def kmer_filter_status(
 ) -> bool:
     if not seq_has_base_at_position(kmer_tuple.kmer, args.position, args.base):
         if args.verbose_log:
-            logging.info(f"kmer from {kmer_tuple.gene} does not have target base: {kmer_tuple.kmer}")
+            logging.info(
+                f"kmer from {kmer_tuple.gene} does not have target base: {kmer_tuple.kmer}"
+            )
         return f"Incorrect target base {args.base}"
     if not gc_content_around_position_within_range(
         kmer_tuple.kmer, args.position, gc_min=args.gc_min, gc_max=args.gc_max
@@ -162,9 +182,7 @@ def kmer_filter_status(
             )
         return f"Incorrect_GC_content {args.gc_min}-{args.gc_max}"
 
-    on_target_check = query_jellyfish_from_table(
-        kmer_tuple.kmer, on_target_jelly_hash
-    )
+    on_target_check = query_jellyfish_from_table(kmer_tuple.kmer, on_target_jelly_hash)
     if on_target_check != kmer_tuple.count:
         on_target_reporting(on_target_check, kmer_tuple)
         return "Not located in target reference"
@@ -179,53 +197,65 @@ def kmer_filter_status(
         args.red_zone_threshold,
     )
     if not acceptable_hits:
-        logging.info(f"kmer from {kmer_tuple.gene} has too many snps: {kmer_tuple.kmer}")
+        logging.info(
+            f"kmer from {kmer_tuple.gene} has too many snps: {kmer_tuple.kmer}"
+        )
         return "Above acceptable number of SNPS"
 
     kmer_tuple.accepted_hits.extend(acceptable_hits)
     return "Passes"
 
 
-def kmer_not_in_off_target(
+def kmer_has_acceptable_off_targets(
     kmer: namedtuple,
     translate_off_target: bool,
     progress_bar: bool,
     ncbi_help_email: str,
     threads: int,
     jelly_db_files: list,
+    accepted_off_target_hits: int,
 ) -> bool:
-    kmer_off_target_hits = get_off_target_hits(threads, kmer, jelly_db_files, progress_bar)
-    if kmer_off_target_hits:
+    kmer_off_target_hits = get_off_target_hits(
+        threads, kmer, jelly_db_files, progress_bar
+    )
+    if len(kmer_off_target_hits) > accepted_off_target_hits:
         taxa = {}
         for accession, count in kmer_off_target_hits:
             if translate_off_target:
-                off_target_name = taxonid2taxonname(accession2taxid(accession), ncbi_help_email)
+                off_target_name = taxonid2taxonname(
+                    accession2taxid(accession), ncbi_help_email
+                )
             else:
                 off_target_name = accession
             taxa[off_target_name] = count
-        formatted_off_target = ', '.join(f"{k}:{v}" for k, v in taxa.items())
+        formatted_off_target = ", ".join(f"{k}:{v}" for k, v in taxa.items())
         logging.info(
             f"kmer failed as it was seen {len(taxa)} times in off target(s) {formatted_off_target} : {kmer.kmer}"
         )
         return False
 
     logging.info(
-        f"kmer with acceptable number of snps and no copies in the off targets found between {kmer.accepted_hits}: {kmer.kmer}"
+        f"kmer with acceptable number of snps and copies in the off targets found between {kmer.accepted_hits}: {kmer.kmer}"
     )
     return True
+
 
 def format_seq_records(kmer_candidates: list):
     record_list = []
     for kmer in kmer_candidates:
-        #as there can be multiple hits and so multiple coords you have to loop over these seperately!
+        # as there can be multiple hits and so multiple coords you have to loop over these seperately!
         per_kmer_count = 1
         for hit in kmer.accepted_hits:
-            start,end = hit
+            start, end = hit
             header = f"{kmer.gene}_{start}:{end}"
-            record_of_count = f"{per_kmer_count}/{len(kmer.accepted_hits)} kmers out of {kmer.count}"
-            record = SeqRecord(Seq(str(kmer.kmer)), id=header, description=record_of_count)
+            record_of_count = (
+                f"{per_kmer_count}/{len(kmer.accepted_hits)} kmers out of {kmer.count}"
+            )
+            record = SeqRecord(
+                Seq(str(kmer.kmer)), id=header, description=record_of_count
+            )
             record_list.append(record)
-            per_kmer_count +=1
+            per_kmer_count += 1
     return record_list
 
 
@@ -241,18 +271,24 @@ def main() -> None:
             print("removing blacklisted accessions from off-target")
             master_blacklist.extend(
                 create_accession_blacklist(args.blacklist_accession, Path(args.db_path))
-                )
+            )
         if args.blacklist_taxon:
             print("removing blacklisted taxa from off-target")
             master_blacklist.extend(
-                create_taxon_blacklist(args.blacklist_taxon, args.taxon_table, Path(args.db_path))
+                create_taxon_blacklist(
+                    args.blacklist_taxon, args.taxon_table, Path(args.db_path)
                 )
+            )
 
-        jelly_db_file_list = [path for path in jelly_db_file_list if path not in master_blacklist]
+        jelly_db_file_list = [
+            path for path in jelly_db_file_list if path not in master_blacklist
+        ]
 
     with open(args.log_file, "w") as file:
         kmer_candidates = get_kmer_candidates(args, jelly_db_file_list)
-        logging.info(f"Writing {len(kmer_candidates)} kmer candidates to file: {args.results_file}")
+        logging.info(
+            f"Writing {len(kmer_candidates)} kmer candidates to file: {args.results_file}"
+        )
 
     seq_records = format_seq_records(kmer_candidates)
 
@@ -266,7 +302,9 @@ def main() -> None:
     if args.blastdb:
         print(f"Searching candidate kmers against BLAST database(s): {args.blastdb}")
         try:
-            search_blastdb(args.results_file, args.blastdb, args.blast_output, blast_config)
+            search_blastdb(
+                args.results_file, args.blastdb, args.blast_output, blast_config
+            )
             print(f"BLAST results output to {args.blast_output}")
         except ApplicationError as e:
             logging.error(str(e))

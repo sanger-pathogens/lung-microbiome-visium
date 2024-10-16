@@ -107,12 +107,18 @@ def add_taxonomy_args(parser: argparse.ArgumentParser) -> None:
     )
     taxonomy_args.add_argument(
         "--blacklist_accession",
-        help="File containing accessions to exclude from off-target search"
+        help="File containing accessions to exclude from off-target search",
     )
     taxonomy_args.add_argument(
         "--taxon_table",
         help="Translation table linking accession to taxonomy, required if using --blacklist_taxon",
     )
+    taxonomy_args.add_argument(
+        "--accepted_off_target_hits",
+        type=int,
+        default=0,
+        help="Accepted off-target hits before failing a kmer",
+    ),
 
 
 def add_blast_args(parser: argparse.ArgumentParser) -> None:
@@ -154,17 +160,17 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
     general_args.add_argument(
         "--translate_off_target",
         action="store_true",
-        help="Show the species for off target hits. WARNING: This option can add to runtime."
+        help="Show the species for off target hits. WARNING: This option can add to runtime.",
     ),
     general_args.add_argument(
         "--progress_bar",
         action="store_false",
-        help="Show the progress bar showing off target database searches"
+        help="Show the progress bar showing off target database searches",
     ),
     general_args.add_argument(
         "--ncbi_help_email",
         default="pathdevg@sanger.ac.uk",
-        help="Email required by NCBI to assist or contact user based on issues with DB searches"
+        help="Email required by NCBI to assist or contact user based on issues with DB searches",
     )
 
 
