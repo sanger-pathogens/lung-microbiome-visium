@@ -206,7 +206,7 @@ def kmer_filter_status(
     return "Passes"
 
 
-def kmer_not_in_off_target(
+def kmer_has_acceptable_off_targets(
     kmer: namedtuple,
     translate_off_target: bool,
     progress_bar: bool,
