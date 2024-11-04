@@ -129,6 +129,7 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
             args.threads,
             jelly_db_files,
             args.accepted_off_target_hits,
+            args.cap_off_target_hits,
         ):
             kmer_candidates.append(kmer)
     return kmer_candidates
@@ -214,9 +215,10 @@ def kmer_has_acceptable_off_targets(
     threads: int,
     jelly_db_files: list,
     accepted_off_target_hits: int,
+    cap_off_target_hits: int,
 ) -> bool:
     kmer_off_target_hits = get_off_target_hits(
-        threads, kmer, jelly_db_files, progress_bar
+        threads, kmer, jelly_db_files, progress_bar, cap_off_target_hits
     )
     if len(kmer_off_target_hits) > accepted_off_target_hits:
         taxa = {}

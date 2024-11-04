@@ -119,6 +119,12 @@ def add_taxonomy_args(parser: argparse.ArgumentParser) -> None:
         default=0,
         help="Accepted off-target hits before failing a kmer",
     ),
+    taxonomy_args.add_argument(
+        "--cap_off_target_hits",
+        type=int,
+        default=0,
+        help="Stop searching for off targets after N matches set to 0 for uncapped",
+    ),
 
 
 def add_blast_args(parser: argparse.ArgumentParser) -> None:
@@ -173,6 +179,16 @@ def add_general_args(parser: argparse.ArgumentParser) -> None:
         help="Email required by NCBI to assist or contact user based on issues with DB searches",
     )
 
+def validate_taxonomy_args(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Validate taxonomy-related arguments."""
+             
+    if (args.cap_off_target_hits != 0 and 
+        args.cap_off_target_hits < args.accepted_off_target_hits):
+        parser.error(
+            f"cap_off_target_hits ({args.cap_off_target_hits}) must be greater "
+            f"than or equal to accepted_off_target_hits ({args.accepted_off_target_hits}), "
+            "or 0 for uncapped"
+        )
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -187,4 +203,8 @@ def parse_arguments() -> argparse.Namespace:
     add_blast_args(parser)
     add_general_args(parser)
 
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    validate_taxonomy_args(args, parser)
+
+    return args
