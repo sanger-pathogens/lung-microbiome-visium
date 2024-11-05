@@ -11,7 +11,7 @@ from jellyfish_utils import query_jellyfish_from_file
 
 
 def get_off_target_hits(
-    threads: str, 
+    threads: int, 
     kmer: str, 
     jelly_db_files: list, 
     progress_bar: bool, 
