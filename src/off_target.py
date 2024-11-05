@@ -9,9 +9,8 @@ from tqdm import tqdm
 import istarmap
 from jellyfish_utils import query_jellyfish_from_file
 
-
 def get_off_target_hits(
-    threads: int, 
+    processes: int, 
     kmer: str, 
     jelly_db_files: list, 
     progress_bar: bool, 
@@ -32,7 +31,8 @@ def get_off_target_hits(
     """
     position_in_off_target = []
     hit_count = 0
-    with Pool(threads) as pool:
+
+    with Pool(processes) as pool:
         for result in tqdm(
             pool.istarmap(query_jellyfish_from_file, zip(jelly_db_files, repeat(kmer.kmer))),
             total=len(jelly_db_files),

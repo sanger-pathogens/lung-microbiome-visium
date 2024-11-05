@@ -37,6 +37,8 @@ from jellyfish_utils import count_jellyfish, query_jellyfish_from_table
 from taxon_translate import accession2taxid, taxonid2taxonname
 from exceptions import GeneNotFoundError
 
+def calculate_pool_size(requested_threads: int) -> int:
+        return requested_threads * 3
 
 def validate_red_zone(start: int, end: int, kmer_size: int) -> tuple[int, int]:
     """
@@ -117,6 +119,8 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
 
     print(f"{len(filtered_kmers)} kmers passed filtering")
 
+    pool_size = calculate_pool_size(threads)
+
     kmer_candidates = []
     for count, kmer in enumerate(filtered_kmers, 1):
         logging.info(f"checking {kmer.kmer} {count}/{len(filtered_kmers)}")
@@ -126,7 +130,7 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
             args.translate_off_target,
             args.progress_bar,
             args.ncbi_help_email,
-            args.threads,
+            pool_size,
             jelly_db_files,
             args.accepted_off_target_hits,
             args.cap_off_target_hits,
@@ -212,13 +216,13 @@ def kmer_has_acceptable_off_targets(
     translate_off_target: bool,
     progress_bar: bool,
     ncbi_help_email: str,
-    threads: int,
+    processes: int,
     jelly_db_files: list,
     accepted_off_target_hits: int,
     cap_off_target_hits: int,
 ) -> bool:
     kmer_off_target_hits = get_off_target_hits(
-        threads, kmer, jelly_db_files, progress_bar, cap_off_target_hits
+        processes, kmer, jelly_db_files, progress_bar, cap_off_target_hits
     )
     if len(kmer_off_target_hits) > accepted_off_target_hits:
         taxa = {}
