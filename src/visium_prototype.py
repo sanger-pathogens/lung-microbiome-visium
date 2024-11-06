@@ -119,7 +119,7 @@ def get_kmer_candidates(args: argparse.Namespace, jelly_db_files: list) -> list:
 
     print(f"{len(filtered_kmers)} kmers passed filtering")
 
-    pool_size = calculate_pool_size(threads)
+    pool_size = calculate_pool_size(args.threads)
 
     kmer_candidates = []
     for count, kmer in enumerate(filtered_kmers, 1):
